@@ -5,6 +5,12 @@ project(SoundLink VERSION 0.3 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
+if(MINGW)
+    set(CMAKE_RC_COMPILE_OBJECT
+        "<CMAKE_RC_COMPILER> <FLAGS> -O coff <DEFINES> -i <SOURCE> -o <OBJECT>"
+    )
+endif()
+
 find_package(Qt6 6.5 REQUIRED COMPONENTS Core Concurrent Gui Widgets Network Qml Quick QuickControls2 WebSockets)
 # Sync between devices: QtProtobuf messages (module qtgrpc) over HTTP/2 from the private QHttp2Connection (6.7+).
 # The generated code is checked in, so only the library is needed: protoc (Qt's ProtobufTools) may be missing.
@@ -24,6 +30,10 @@ add_subdirectory(${QTOMLUTILS_DIR} "${CMAKE_BINARY_DIR}/QTomlUtils")
 
 qt_add_executable(SoundLink
         main.cpp
+
+        # Win resources
+
+        ui/windowsUI/Resources/ApplicationIcon/app.rc
 
         # Framework
         core/public/framework/AppInstance.h
