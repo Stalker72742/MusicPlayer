@@ -27,6 +27,8 @@ Rectangle {
     property bool   dragging: false
     property bool   hovered: hover.hovered
     property bool   selected: false
+    // The artist and the album cell (the channel in YouTube lists) are links.
+    property bool   authorLinks: false
 
     // column widths (driven by parent header)
     property real indexColWidth: 60
@@ -41,6 +43,8 @@ Rectangle {
     signal likeClicked
     signal moreClicked(Item anchor)
     signal contextRequested(point scenePosition)
+    signal artistClicked
+    signal albumClicked
     signal dragStarted
     signal dragMoved(point scenePosition)
     signal dragEnded
@@ -54,6 +58,26 @@ Rectangle {
     radius: Theme.metrics.radiusMd
 
     Behavior on color { ColorAnimation { duration: Theme.motion.durationFast } }
+
+    // Over the text only; a click with Ctrl or Shift still selects the row.
+    component Link: MouseArea {
+        id: link
+
+        required property Text label
+        signal activated
+
+        width: Math.min(label.width, label.contentWidth)
+        height: label.height
+        visible: root.authorLinks && label.text.length > 0
+        hoverEnabled: true
+        cursorShape: Qt.PointingHandCursor
+        onClicked: (mouse) => {
+            if (mouse.modifiers === Qt.NoModifier)
+                link.activated();
+            else
+                root.clicked(mouse.modifiers);
+        }
+    }
 
     // First child, so the row's buttons stay above it. Not a TapHandler: those fire through popups.
     MouseArea {
@@ -169,10 +193,14 @@ Rectangle {
                 Text {
                     width: parent.width - (onlineMark.visible ? onlineMark.width + parent.spacing : 0)
                     elide: Text.ElideRight
+                    id: artistText
                     text: root.artist
-                    color: Theme.palette.textSecondary
+                    color: artistLink.containsMouse ? Theme.palette.textPrimary : Theme.palette.textSecondary
                     font.family: Theme.typography.family
                     font.pixelSize: Theme.typography.smallSize
+                    font.underline: artistLink.containsMouse
+
+                    Link { id: artistLink; label: artistText; onActivated: root.artistClicked() }
                 }
             }
         }
@@ -186,9 +214,12 @@ Rectangle {
         anchors.rightMargin: 16
         elide: Text.ElideRight
         text: root.album
-        color: Theme.palette.textSecondary
+        color: albumLink.containsMouse ? Theme.palette.textPrimary : Theme.palette.textSecondary
         font.family: Theme.typography.family
         font.pixelSize: Theme.typography.bodySize
+        font.underline: albumLink.containsMouse
+
+        Link { id: albumLink; label: albumCell; onActivated: root.albumClicked() }
     }
 
     Text {

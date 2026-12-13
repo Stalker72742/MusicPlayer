@@ -141,6 +141,11 @@ public:
     /// @brief Stores the exact duration, known to the player once a file is loaded.
     void SetDuration(TrackId id, qint64 durationMs);
 
+    /// @brief Stores the loudness of the whole track, measured by the player; changes no list, so nothing is notified.
+    /// @param lufs Integrated loudness.
+    /// @param peak Largest sample, linear; 0 if unknown.
+    void SetLoudness(TrackId id, double lufs, double peak);
+
     /// @brief Whether a full scan of the folders is running. Looks at single changed paths do not count.
     bool IsScanning() const { return bFullScanRunning; }
     /// @brief Changes whenever the set of listed tracks or the order of a path-sorted list may have changed.

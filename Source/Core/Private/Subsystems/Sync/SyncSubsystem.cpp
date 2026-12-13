@@ -50,6 +50,7 @@ namespace
     constexpr int MaxCodeRegenerations = 3;
     constexpr int MaxPeerAddresses = 16;
     constexpr int MaxManualAddresses = 32;
+    constexpr int MaxSelfAddresses = 32;
     constexpr int MaxDeviceNameLength = 64;
     constexpr int MaxAddressLength = 300;
     constexpr int PlatformWindows = 1;
@@ -357,6 +358,10 @@ namespace
         {
             return QStringLiteral("The device is busy, try again");
         }
+        if (reason == QLatin1String("self"))
+        {
+            return QStringLiteral("That's this device's own address");
+        }
         if (reason == QLatin1String("protocol"))
         {
             return QStringLiteral("The device runs an incompatible version");
@@ -377,6 +382,10 @@ namespace
         if (reason == QLatin1String("timeout"))
         {
             return QStringLiteral("No answer");
+        }
+        if (reason == QLatin1String("self"))
+        {
+            return QStringLiteral("That's this device's own address");
         }
         if (reason == QLatin1String("protocol"))
         {
@@ -633,8 +642,10 @@ QString SyncSubsystem::DeviceName() const
     {
         return configured;
     }
-    const QString host = QSysInfo::machineHostName().simplified().left(MaxDeviceNameLength);
-    return host.isEmpty() ? QStringLiteral("SoundLink") : host;
+    const QString profile = AppConfigs::GetProfile();
+    const QString suffix = profile.isEmpty() ? QString() : QStringLiteral(" (%1)").arg(profile);
+    const QString host = QSysInfo::machineHostName().simplified().left(MaxDeviceNameLength - suffix.size());
+    return (host.isEmpty() ? QStringLiteral("SoundLink") : host) + suffix;
 }
 
 void SyncSubsystem::SetDeviceName(const QString& name)
@@ -891,6 +902,10 @@ void SyncSubsystem::OnClosed(SyncSession* session, int status, const QString& re
     {
         qDebug() << "Sync: incoming connection from" << session->PeerHost() << "failed:" << status << reason;
     }
+    if (!bEstablished && session->IsClient() && reason == QLatin1String("self"))
+    {
+        ForgetSelfAddress(info.address);
+    }
 
     if (info.bPair && !bEstablished && pairSession == session)
     {
@@ -921,7 +936,8 @@ void SyncSubsystem::OnClosed(SyncSession* session, int status, const QString& re
                     target.peerId = session->PeerId();
                     target.peerName = session->PeerName();
                 }
-                target.backoffMs = IsRejection(reason) ? RejectedBackoffMs : NextBackoff(target.backoffMs);
+                const bool bHopeless = IsRejection(reason) || reason == QLatin1String("self");
+                target.backoffMs = bHopeless ? RejectedBackoffMs : NextBackoff(target.backoffMs);
                 target.nextDialMs = now + target.backoffMs;
             }
             else
@@ -1009,9 +1025,10 @@ void SyncSubsystem::OnFrame(SyncSession* session, const proto::Frame& frame)
     }
 
     QStringList addresses;
-    const auto add = [&addresses](const QString& address)
+    const auto add = [this, &addresses](const QString& address)
     {
-        if (!address.isEmpty() && !addresses.contains(address) && addresses.size() < MaxPeerAddresses)
+        if (!address.isEmpty() && !addresses.contains(address) && !selfAddresses.contains(address)
+            && addresses.size() < MaxPeerAddresses)
         {
             addresses.append(address);
         }
@@ -1055,6 +1072,7 @@ void SyncSubsystem::OnNetworkChanged()
         if (endpoints != sentEndpoints)
         {
             sentEndpoints = endpoints;
+            selfAddresses.clear();
             for (auto it = links.cbegin(); it != links.cend(); ++it)
             {
                 if (it->active && it->active->IsEstablished())
@@ -1181,9 +1199,9 @@ void SyncSubsystem::DialPeer(const QString& peerId)
 QStringList SyncSubsystem::CandidatesFor(const QString& peerId) const
 {
     QStringList candidates;
-    const auto add = [&candidates](const QString& address)
+    const auto add = [this, &candidates](const QString& address)
     {
-        if (!address.isEmpty() && !candidates.contains(address))
+        if (!address.isEmpty() && !candidates.contains(address) && !selfAddresses.contains(address))
         {
             candidates.append(address);
         }
@@ -1318,6 +1336,37 @@ void SyncSubsystem::SyncLinksWithPeers()
         if (active && !active->IsClosed())
         {
             active->Close(QStringLiteral("unpaired"));
+        }
+    }
+}
+
+void SyncSubsystem::ForgetSelfAddress(const QString& address)
+{
+    if (address.isEmpty())
+    {
+        return;
+    }
+    if (!selfAddresses.contains(address))
+    {
+        if (selfAddresses.size() >= MaxSelfAddresses)
+        {
+            selfAddresses.removeFirst();
+        }
+        selfAddresses.append(address);
+        qInfo() << "Sync:" << address << "leads to this device, not dialing it again";
+    }
+    if (!engine)
+    {
+        return;
+    }
+    const auto peers = engine->GetState().peers;
+    for (auto it = peers.cbegin(); it != peers.cend(); ++it)
+    {
+        if (it->addresses.contains(address))
+        {
+            QStringList kept = it->addresses;
+            kept.removeAll(address);
+            engine->SetPeerAddresses(it.key(), kept);
         }
     }
 }

@@ -13,6 +13,8 @@ Item {
         const name = PlaylistsViewModel.nameOf(id);
         menu.openAt(point, [
             info.count > 0 ? { text: "Play", icon: "play", action: () => PlaylistsViewModel.play(id) } : null,
+            info.count > 0
+                ? { text: "Add to queue", icon: "queue", action: () => QueueViewModel.current.addSource({ kind: "playlist", key: id }) } : null,
             { text: "Open", icon: "list", action: () => Navigation.openPlaylist(id) },
             { separator: true },
             info.downloadable > 0

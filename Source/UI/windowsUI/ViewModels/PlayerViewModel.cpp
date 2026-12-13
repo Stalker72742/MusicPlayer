@@ -5,6 +5,8 @@
 #include "Library/LibrarySubsystem.h"
 #include "LibraryViewModel.h"
 #include "Player/PlayerSubsystem.h"
+#include "Queue/QueueSubsystem.h"
+#include "QueueViewModel.h"
 
 PlayerViewModel::PlayerViewModel()
 {
@@ -113,7 +115,7 @@ void PlayerViewModel::play(TrackListModel* list, int row)
     for (const TrackData& track : list->GetTracks())
         queue.append(TrackId{static_cast<quint32>(track.id)});
 
-    PlayerSubsystem::Get().PlayQueue(queue, row);
+    QueueSubsystem::Get().Play(queue, row, QueueViewModel::DescribeList(list));
 }
 
 void PlayerViewModel::playSingle(int trackId)
@@ -122,9 +124,23 @@ void PlayerViewModel::playSingle(int trackId)
     PlayerSubsystem& player = PlayerSubsystem::Get();
 
     if (player.GetCurrentTrack() == id)
+    {
         player.Play();
-    else if (LibrarySubsystem::Get().FindTrack(id))
-        player.PlayQueue({id}, 0);
+        return;
+    }
+
+    const Track* track = LibrarySubsystem::Get().FindTrack(id);
+    if (!track)
+        return;
+
+    QueueSource source;
+    source.kind = QStringLiteral("list");
+    source.key = QStringLiteral("single");
+    source.name = track->tags.title;
+    source.detail = QStringLiteral("Single track");
+    source.bFixed = true;
+    source.tracks = {id};
+    QueueSubsystem::Get().Play({id}, 0, source);
 }
 
 void PlayerViewModel::playFromLibrary(int trackId)

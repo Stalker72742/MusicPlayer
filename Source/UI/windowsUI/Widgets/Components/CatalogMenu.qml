@@ -15,12 +15,14 @@ Item {
 
         const k = groupKind;
         const g = groupKey;
+        const some = CatalogViewModel.trackIdsOf(k, g).length > 0;
         menu.openAt(point, [
-            { text: "Play", icon: "play", action: () => CatalogViewModel.playGroup(k, g) },
+            !some ? null : { text: "Play", icon: "play", action: () => CatalogViewModel.playGroup(k, g) },
+            !some ? null : { text: "Add to queue", icon: "queue", action: () => QueueViewModel.current.addSource({ kind: k, key: g }) },
             withOpen ? { text: "Open", icon: "library", action: () => CatalogViewModel.open(k, g) } : null,
-            { text: "Add to playlist", icon: "list", action: () => tracks.openPlaylistsAt(point, CatalogViewModel.trackIdsOf(k, g)) },
-            { text: "Properties of all tracks…", icon: "tag", action: () => LibraryViewModel.openProperties(CatalogViewModel.trackIdsOf(k, g)) },
-            { separator: true },
+            !some ? null : { text: "Add to playlist", icon: "list", action: () => tracks.openPlaylistsAt(point, CatalogViewModel.trackIdsOf(k, g)) },
+            !some ? null : { text: "Properties of all tracks…", icon: "tag", action: () => LibraryViewModel.openProperties(CatalogViewModel.trackIdsOf(k, g)) },
+            some || withOpen ? { separator: true } : null,
             { text: "Choose image…", icon: "folder", action: () => imageDialog.open() },
             { text: "Find image online", icon: "globe", action: () => CatalogViewModel.findImageOnlineOf(k, g) },
             CatalogViewModel.hasImageOf(k, g) ? { text: "Remove image", icon: "trash", action: () => CatalogViewModel.removeImageOf(k, g) } : null,

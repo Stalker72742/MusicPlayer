@@ -228,6 +228,16 @@ QString CatalogSubsystem::MakeKey(const QString& name)
     return name.simplified().toCaseFolded();
 }
 
+CatalogEntry CatalogSubsystem::MakeArtist(const QString& name)
+{
+    CatalogEntry entry;
+    entry.kind = CatalogKind::Artist;
+    entry.key = MakeKey(name);
+    entry.name = name;
+    entry.imageName = ImageFileName(name);
+    return entry;
+}
+
 QStringList CatalogSubsystem::SplitArtists(const QString& tag)
 {
     static const QRegularExpression separators(

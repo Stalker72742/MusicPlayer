@@ -6,6 +6,7 @@
 
 #include <QCoreApplication>
 #include <QDebug>
+#include <QRegularExpression>
 #include <QStandardPaths>
 #include <QStringList>
 
@@ -14,6 +15,17 @@
 QString AppConfigs::GetAppRoot()
 {
     return QCoreApplication::applicationDirPath();
+}
+
+QString AppConfigs::GetProfile()
+{
+    static const QString profile = []
+    {
+        const QString value = qEnvironmentVariable("SOUNDLINK_PROFILE").trimmed();
+        static const QRegularExpression validName(QStringLiteral("^[A-Za-z0-9]{1,16}$"));
+        return validName.match(value).hasMatch() ? value : QString();
+    }();
+    return profile;
 }
 
 bool AppConfigs::GetBool(const QString& key, bool fallback)
@@ -34,8 +46,11 @@ QString AppConfigs::GetString(const QString& key, const QString& fallback)
 void AppConfigs::RegisterAppConfigs()
 {
     const QString appRoot = GetAppRoot();
+    const QString profile = GetProfile();
+    const QString settingsFile = profile.isEmpty() ? QStringLiteral("/Saved/Settings.toml")
+                                                   : QStringLiteral("/Saved/Settings-%1.toml").arg(profile);
 
-    if (!QTomlUtils::RegisterConfig(Settings, appRoot + "/Saved/Settings.toml", appRoot + "/Config/DefaultSettings.toml"))
+    if (!QTomlUtils::RegisterConfig(Settings, appRoot + settingsFile, appRoot + "/Config/DefaultSettings.toml"))
     {
         qCritical() << "[AppConfigs] Failed to register config" << Settings;
         return;
@@ -44,10 +59,19 @@ void AppConfigs::RegisterAppConfigs()
     QStringList musicFolders;
 
     const QString systemMusic = QStandardPaths::writableLocation(QStandardPaths::MusicLocation);
-    if (!systemMusic.isEmpty())
-        musicFolders.append(systemMusic);
-
-    musicFolders.append(appRoot + "/Music");
+    const QString profileMusic = appRoot + "/Music-" + profile;
+    if (!profile.isEmpty())
+    {
+        musicFolders.append(profileMusic);
+    }
+    else
+    {
+        if (!systemMusic.isEmpty())
+        {
+            musicFolders.append(systemMusic);
+        }
+        musicFolders.append(appRoot + "/Music");
+    }
 
     QTomlUtils::SetDefaultValue(Settings, SettingsKeys::CloseToTray, true);
     QTomlUtils::SetDefaultValue(Settings, SettingsKeys::StartMinimized, false);
@@ -63,6 +87,8 @@ void AppConfigs::RegisterAppConfigs()
     QTomlUtils::SetDefaultValue(Settings, SettingsKeys::PlayerVolume, 0.8);
     QTomlUtils::SetDefaultValue(Settings, SettingsKeys::PlayerShuffle, false);
     QTomlUtils::SetDefaultValue(Settings, SettingsKeys::PlayerRepeat, QStringLiteral("off"));
+    QTomlUtils::SetDefaultValue(Settings, SettingsKeys::NormalizeVolume, true);
+    QTomlUtils::SetDefaultValue(Settings, SettingsKeys::NormalizeTarget, NormalizeTarget::Normal);
 
     QTomlUtils::SetDefaultValue(Settings, SettingsKeys::AutoUpdateYtDlp, true);
     QTomlUtils::SetDefaultValue(Settings, SettingsKeys::AudioQuality, AudioQuality::High);
@@ -73,10 +99,11 @@ void AppConfigs::RegisterAppConfigs()
     QTomlUtils::SetDefaultValue(Settings, SettingsKeys::OnlineStreamSource, QStringLiteral("browser"));
     QTomlUtils::SetDefaultValue(Settings, SettingsKeys::OnlineBrowserCookies, BrowserCookies::WhenNeeded);
 
-    QTomlUtils::SetDefaultValue(Settings, SettingsKeys::DownloadFolder,
-        (systemMusic.isEmpty() ? appRoot + "/Music" : systemMusic) + "/SoundLink");
+    const QString musicRoot = !profile.isEmpty() ? profileMusic : (systemMusic.isEmpty() ? appRoot + "/Music" : systemMusic);
+    QTomlUtils::SetDefaultValue(Settings, SettingsKeys::DownloadFolder, musicRoot + "/SoundLink");
 
     QTomlUtils::SetDefaultValue(Settings, SettingsKeys::CollapsedSettingsSections, QStringList{QStringLiteral("online.advanced")});
+    QTomlUtils::SetDefaultValue(Settings, SettingsKeys::ArtistOnlineLookup, true);
 
     QTomlUtils::SetDefaultValue(Settings, SettingsKeys::SyncEnabled, false);
     QTomlUtils::SetDefaultValue(Settings, SettingsKeys::SyncDeviceName, QString());

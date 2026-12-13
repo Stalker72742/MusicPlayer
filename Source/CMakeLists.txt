@@ -67,6 +67,12 @@ qt_add_executable(SoundLink
         core/public/subsystems/Catalog/ArtworkSubsystem.h
         core/private/subsystems/Catalog/ArtworkSubsystem.cpp
 
+        # Queue
+        core/public/subsystems/Queue/TrackQueue.h
+        core/private/subsystems/Queue/TrackQueue.cpp
+        core/public/subsystems/Queue/QueueSubsystem.h
+        core/private/subsystems/Queue/QueueSubsystem.cpp
+
         # Player
         core/public/subsystems/Player/PlayerSubsystem.h
         core/private/subsystems/Player/PlayerSubsystem.cpp
@@ -80,6 +86,8 @@ qt_add_executable(SoundLink
         core/private/subsystems/Player/WasapiOutput.cpp
         core/private/subsystems/Player/StreamCapture.h
         core/private/subsystems/Player/StreamCapture.cpp
+        core/private/subsystems/Player/LoudnessMeter.h
+        core/private/subsystems/Player/LoudnessMeter.cpp
 
         # Online (yt-dlp search and streams)
         core/public/subsystems/Online/OnlineTypes.h
@@ -93,6 +101,8 @@ qt_add_executable(SoundLink
         core/private/subsystems/Online/YtDlpBackend.cpp
         core/private/subsystems/Online/InnerTubeBackend.h
         core/private/subsystems/Online/InnerTubeBackend.cpp
+        core/private/subsystems/Online/MusicCatalogClient.h
+        core/private/subsystems/Online/MusicCatalogClient.cpp
         core/private/subsystems/Online/BrowserAssistedBackend.h
         core/private/subsystems/Online/BrowserAssistedBackend.cpp
         core/public/subsystems/Online/BrowserBridge.h
@@ -241,6 +251,16 @@ qt_add_qml_module(SoundLink
         ${QML_DIR}/Screens/AboutScreen.qml
         ${QML_DIR}/Screens/UpdatesScreen.qml
         ${QML_DIR}/Screens/CollectionScreen.qml
+        ${QML_DIR}/Screens/ArtistScreen.qml
+        ${QML_DIR}/Screens/QueueScreen.qml
+        ${QML_DIR}/Sections/ArtistOverview.qml
+        ${QML_DIR}/Sections/QueueBuilderPanel.qml
+        ${QML_DIR}/Components/Chip.qml
+        ${QML_DIR}/Components/CheckMark.qml
+        ${QML_DIR}/Components/QueueRow.qml
+        ${QML_DIR}/Components/OnlineTrackRow.qml
+        ${QML_DIR}/Components/AlbumCard.qml
+        ${QML_DIR}/Dialogs/AddToQueueDialog.qml
         ${QML_DIR}/Sections/AppTitleBar.qml
         ${QML_DIR}/Sections/LinkDropOverlay.qml
         ${QML_DIR}/Sections/LibraryView.qml
@@ -319,6 +339,12 @@ qt_add_qml_module(SoundLink
         ui/windowsUI/ViewModels/OnlineViewModel.cpp
         ui/windowsUI/ViewModels/PlaylistsViewModel.h
         ui/windowsUI/ViewModels/PlaylistsViewModel.cpp
+        ui/windowsUI/ViewModels/ArtistOnlineViewModel.h
+        ui/windowsUI/ViewModels/ArtistOnlineViewModel.cpp
+        ui/windowsUI/ViewModels/QueueListModel.h
+        ui/windowsUI/ViewModels/QueueListModel.cpp
+        ui/windowsUI/ViewModels/QueueViewModel.h
+        ui/windowsUI/ViewModels/QueueViewModel.cpp
         ui/windowsUI/ViewModels/DownloadsViewModel.h
         ui/windowsUI/ViewModels/DownloadsViewModel.cpp
         ui/windowsUI/ViewModels/SyncViewModel.h
@@ -340,7 +366,7 @@ qt_add_resources(SoundLink "icons"
         ui/windowsUI/Resources/ApplicationIcon/taskbar_32.png
         ui/windowsUI/Resources/ApplicationIcon/taskbar_40.png
         ui/windowsUI/Resources/ApplicationIcon/taskbar_48.png
-        ui/windowsUI/Resources/ApplicationIcon/icon_512.png
+        ui/windowsUI/Resources/ApplicationIcon/icon_256.png
 )
 
 # The browser extension (MusicPlayer/extension), unpacked on demand by OnlineViewModel::openExtensionFolder.

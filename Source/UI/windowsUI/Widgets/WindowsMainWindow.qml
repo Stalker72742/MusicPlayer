@@ -51,6 +51,9 @@ ApplicationWindow {
         visible: height > 0
         clip: true
 
+        // A second click goes back to where the queue was opened from.
+        onQueueClicked: Navigation.page === Navigation.Queue ? Navigation.goBack() : Navigation.navigate(Navigation.Queue)
+
         Behavior on height { NumberAnimation { duration: Theme.motion.durationNormal; easing.type: Theme.motion.easingType } }
     }
 
@@ -78,12 +81,13 @@ ApplicationWindow {
         readonly property list<Component> screens: [
             homeScreen, tracksScreen, playlistsScreen, playlistScreen, favoritesScreen, recentScreen,
             downloadsScreen, searchScreen, onlinePageScreen, settingsScreen, aboutScreen, updatesScreen,
-            collectionScreen
+            collectionScreen, queueScreen, newQueueScreen
         ]
 
         function showLocation() {
             pageLoader.sourceComponent = null;
-            pageLoader.sourceComponent = screens[Navigation.page];
+            const artist = Navigation.page === Navigation.Collection && Navigation.collectionKind === "artist";
+            pageLoader.sourceComponent = artist ? artistScreen : screens[Navigation.page];
         }
 
         Component.onCompleted: showLocation()
@@ -146,6 +150,10 @@ ApplicationWindow {
         Component { id: aboutScreen; AboutScreen {} }
         Component { id: updatesScreen; UpdatesScreen {} }
         Component { id: collectionScreen; CollectionScreen {} }
+        // Albums and genres keep CollectionScreen.
+        Component { id: artistScreen; ArtistScreen {} }
+        Component { id: queueScreen; QueueScreen {} }
+        Component { id: newQueueScreen; QueueScreen { draft: true } }
     }
 
     // ─── Properties of tracks: a window of its own ───────

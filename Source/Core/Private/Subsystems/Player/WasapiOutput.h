@@ -16,7 +16,8 @@ class PcmRing;
 /// @brief Sends float samples to a Windows audio device through WASAPI in shared mode, on its own thread.
 ///
 /// The format is the device's own rate and channel count as 32-bit float, so Windows converts nothing.
-/// When the ring runs out, the device gets silence. The volume is applied here to the samples:
+/// When the ring runs out, the device gets silence. The volume and the normalization gain are applied here to the
+/// samples, the change ramped across one device buffer so it does not click:
 /// the app's slider in the Windows mixer stays untouched.
 class WasapiOutput : public QThread
 {
@@ -41,6 +42,8 @@ public:
 
     /// @param linear 0..1.
     void SetVolume(float linear) { volume = linear; }
+    /// @brief Loudness normalization multiplier, on top of the volume.
+    void SetGain(float linear) { gain = linear; }
 
     int GetSampleRate() const { return sampleRate; }
     int GetChannels() const { return channels; }
@@ -73,5 +76,6 @@ private:
     void* commandEvent = nullptr;
     std::atomic<bool> bWantRunning{false};
     std::atomic<float> volume{1.0f};
+    std::atomic<float> gain{1.0f};
     std::atomic<int> queuedFrames{0};
 };

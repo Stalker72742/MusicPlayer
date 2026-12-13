@@ -89,6 +89,43 @@ namespace
         socket->setSocketOption(QAbstractSocket::LowDelayOption, 1);
         socket->setSocketOption(QAbstractSocket::KeepAliveOption, 1);
     }
+
+    void AppendHpackString(QByteArray& out, const QByteArray& text)
+    {
+        quint32 length = quint32(text.size());
+        if (length < 0x7F)
+        {
+            out.append(char(length));
+        }
+        else
+        {
+            out.append(char(0x7F));
+            length -= 0x7F;
+            while (length >= 0x80)
+            {
+                out.append(char((length & 0x7F) | 0x80));
+                length >>= 7;
+            }
+            out.append(char(length));
+        }
+        out.append(text);
+    }
+
+    QByteArray TrailersFrame(quint32 streamId, const QByteArray& status, const QByteArray& message)
+    {
+        QByteArray block;
+        for (const auto& [name, value] : {std::pair<QByteArray, QByteArray>("grpc-status", status), {"grpc-message", message}})
+        {
+            block.append('\0');
+            AppendHpackString(block, name);
+            AppendHpackString(block, value);
+        }
+        QByteArray frame(9, '\0');
+        qToBigEndian<quint32>(quint32(block.size()) << 8 | 0x01, frame.data());
+        frame[4] = char(0x05);
+        qToBigEndian<quint32>(streamId & 0x7FFFFFFF, frame.data() + 5);
+        return frame + block;
+    }
 }
 
 GrpcCall::GrpcCall(QTcpSocket* socket, bool bClient, QObject* parent)
@@ -463,12 +500,18 @@ void GrpcCall::SendFinish()
         return;
     }
     const QByteArray code = QByteArray::number(finishStatus);
-    const QByteArray message = EncodeGrpcMessage(finishMessage);
-    const HPack::HttpHeader trailers = bHeadersSent
-        ? Fields({{":status", "200"}, {"grpc-status", code}, {"grpc-message", message}})
-        : Fields({{":status", "200"}, {"content-type", "application/grpc"}, {"grpc-status", code}, {"grpc-message", message}});
-    bHeadersSent = true;
-    const bool bSent = stream->sendHEADERS(trailers, true);
+    const QByteArray message = EncodeGrpcMessage(finishMessage.left(200));
+    bool bSent = false;
+    if (bHeadersSent)
+    {
+        bSent = socket && socket->write(TrailersFrame(stream->streamID(), code, message)) > 0;
+    }
+    else
+    {
+        bHeadersSent = true;
+        bSent = stream->sendHEADERS(
+            Fields({{":status", "200"}, {"content-type", "application/grpc"}, {"grpc-status", code}, {"grpc-message", message}}), true);
+    }
     EndCall(finishStatus, finishMessage, !bSent);
 }
 

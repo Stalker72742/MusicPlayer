@@ -175,16 +175,66 @@ Rectangle {
             Item { Layout.fillWidth: true; Layout.preferredHeight: 6; visible: !root.compact }
 
             // ─── Playlists ────────────────────────────
-            // Each playlist; the header opens the overview. Hidden while there are none.
+            // The queue playing now, a new one to put together, saved queue recipes, then each playlist.
+            // The header opens the overview.
             NavSection {
                 id: playlistsSection
-                visible: PlaylistsViewModel.playlists.count > 0
                 Layout.fillWidth: true
                 title: "Playlists"
                 compact: root.compact
-                selected: Navigation.page === Navigation.Playlist && !playlistsSection.expanded
+                selected: (Navigation.page === Navigation.Playlist || Navigation.page === Navigation.Queue
+                           || Navigation.page === Navigation.NewQueue) && !playlistsSection.expanded
                 onClicked: Navigation.navigate(Navigation.Playlists)
                 onContextRequested: (scenePosition) => playlistMenu.openSectionAt(scenePosition)
+
+                NavItem {
+                    Layout.fillWidth: true
+                    iconName: "queue"
+                    text: "Now playing"
+                    badge: QueueViewModel.current.count > 0 ? String(QueueViewModel.current.count) : ""
+                    compact: root.compact
+                    selected: Navigation.page === Navigation.Queue
+                    onClicked: Navigation.navigate(Navigation.Queue)
+                }
+                NavItem {
+                    Layout.fillWidth: true
+                    iconName: "plus"
+                    text: "New queue"
+                    badge: QueueViewModel.draft.count > 0 ? String(QueueViewModel.draft.count) : ""
+                    compact: root.compact
+                    selected: Navigation.page === Navigation.NewQueue
+                    onClicked: Navigation.navigate(Navigation.NewQueue)
+                }
+                Repeater {
+                    model: QueueViewModel.recipes
+
+                    NavItem {
+                        required property int index
+                        required property string modelData
+
+                        Layout.fillWidth: true
+                        iconName: "shuffle"
+                        text: modelData
+                        compact: root.compact
+                        onClicked: {
+                            QueueViewModel.openRecipe(index);
+                            Navigation.navigate(Navigation.NewQueue);
+                        }
+                        onContextRequested: (scenePosition) => recipeMenu.openAt(scenePosition, [
+                            { text: "Remove recipe", icon: "trash", action: () => QueueViewModel.removeRecipe(index) }
+                        ])
+                    }
+                }
+                Rectangle {
+                    visible: PlaylistsViewModel.playlists.count > 0
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 1
+                    Layout.topMargin: 4
+                    Layout.bottomMargin: 4
+                    Layout.leftMargin: root.compact ? 8 : 24
+                    Layout.rightMargin: 8
+                    color: Theme.palette.hairline
+                }
 
                 Repeater {
                     model: PlaylistsViewModel.playlists
@@ -207,7 +257,7 @@ Rectangle {
                 }
             }
 
-            Item { Layout.fillWidth: true; Layout.preferredHeight: 6; visible: !root.compact && playlistsSection.visible }
+            Item { Layout.fillWidth: true; Layout.preferredHeight: 6; visible: !root.compact }
 
             // ─── Settings ─────────────────────────────
             // The header opens the last viewed category, an item jumps straight to its category.
@@ -262,4 +312,5 @@ Rectangle {
     }
 
     PlaylistMenu { id: playlistMenu }
+    ContextMenu { id: recipeMenu }
 }

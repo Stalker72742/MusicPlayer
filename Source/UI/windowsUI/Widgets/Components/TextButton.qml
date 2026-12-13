@@ -5,12 +5,13 @@ Rectangle {
     id: root
 
     property string text: ""
+    property string iconName: ""
     property bool primary: false
     property bool hovered: hover.hovered
 
     signal clicked
 
-    implicitWidth: label.implicitWidth + 28
+    implicitWidth: content.implicitWidth + 28
     implicitHeight: 30
     radius: Theme.metrics.radiusMd
     opacity: enabled ? 1 : 0.5
@@ -25,14 +26,26 @@ Rectangle {
 
     Behavior on color { ColorAnimation { duration: Theme.motion.durationFast } }
 
-    Text {
-        id: label
+    Row {
+        id: content
         anchors.centerIn: parent
-        text: root.text
-        color: root.primary ? Theme.palette.content : Theme.palette.textPrimary
-        font.family: Theme.typography.family
-        font.pixelSize: Theme.typography.bodySize
-        font.weight: Font.DemiBold
+        spacing: 7
+
+        AppIcon {
+            visible: root.iconName.length > 0
+            anchors.verticalCenter: parent.verticalCenter
+            width: 14; height: 14
+            name: root.iconName
+            color: root.primary ? Theme.palette.content : Theme.palette.iconDefault
+        }
+        Text {
+            anchors.verticalCenter: parent.verticalCenter
+            text: root.text
+            color: root.primary ? Theme.palette.content : Theme.palette.textPrimary
+            font.family: Theme.typography.family
+            font.pixelSize: Theme.typography.bodySize
+            font.weight: Font.DemiBold
+        }
     }
 
     HoverHandler { id: hover; enabled: root.enabled; cursorShape: Qt.PointingHandCursor }

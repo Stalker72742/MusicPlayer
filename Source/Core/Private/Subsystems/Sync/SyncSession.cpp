@@ -213,7 +213,12 @@ void SyncSession::HandleHello(const proto::Hello& hello)
 {
     const QByteArray& peerPublic = hello.ecdhPublic();
     const int peerMode = static_cast<int>(hello.mode());
-    if (hello.protocol() != ProtocolVersion || !Sync::IsDeviceId(hello.deviceId()) || hello.deviceId() == identity.deviceId
+    if (hello.deviceId() == identity.deviceId)
+    {
+        Fail(GrpcStatus::FailedPrecondition, QStringLiteral("self"));
+        return;
+    }
+    if (hello.protocol() != ProtocolVersion || !Sync::IsDeviceId(hello.deviceId())
         || peerPublic.size() != 65 || hello.nonce().size() != 16 || (peerMode != 0 && peerMode != 1) || hello.listenPort() > 65535)
     {
         Fail(GrpcStatus::FailedPrecondition, QStringLiteral("protocol"));

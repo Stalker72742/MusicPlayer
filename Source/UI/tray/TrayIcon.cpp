@@ -1,6 +1,7 @@
 #include "TrayIcon.h"
 
 #include <QAction>
+#include <QCoreApplication>
 #include <QCursor>
 #include <QIcon>
 #include <QMenu>
@@ -20,7 +21,7 @@ TrayIcon::TrayIcon(QObject* parent)
     for (int size : {16, 20, 24, 32, 40, 48})
         icon.addFile(QStringLiteral(":/icons/ApplicationIcon/tray_%1.png").arg(size), QSize(size, size));
     trayIcon->setIcon(icon);
-    trayIcon->setToolTip(QStringLiteral("SoundLink"));
+    trayIcon->setToolTip(QCoreApplication::applicationName());
 
     windowAction = menu->addAction(QStringLiteral("Hide SoundLink"), this, &TrayIcon::toggleRequested);
     exitSeparator = menu->addSeparator();

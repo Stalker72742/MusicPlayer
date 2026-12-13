@@ -210,6 +210,7 @@ Rectangle {
             implicitWidth: 32; implicitHeight: 32
             iconName: "queue"
             iconSize: 16
+            active: Navigation.page === Navigation.Queue
             onClicked: root.queueClicked()
         }
     }

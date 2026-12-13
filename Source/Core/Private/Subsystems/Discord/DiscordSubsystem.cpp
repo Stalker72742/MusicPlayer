@@ -273,7 +273,7 @@ QJsonObject DiscordSubsystem::BuildActivity() const
 
     PlayerSubsystem& player = PlayerSubsystem::Get();
     const Track* track = LibrarySubsystem::Get().FindTrack(player.GetCurrentTrack());
-    if (!track)
+    if (!track || player.IsCued())
         return {};
 
     const QString artist = track->tags.artist.isEmpty() ? track->tags.album : track->tags.artist;

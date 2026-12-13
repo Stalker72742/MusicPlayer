@@ -17,6 +17,7 @@
 
 #include "Online/OnlineTypes.h"
 
+class MusicCatalogClient;
 class OnlineBackend;
 class QProcess;
 class YtDlpBackend;
@@ -77,6 +78,17 @@ public:
     /// @param context The callback is dropped if this object is destroyed first.
     /// @param callback Called once, on the main thread.
     void FetchVideo(const QString& pageUrl, QObject* context, VideoCallback callback);
+
+    /// @brief Result of FetchArtistCatalog(): `error` is empty on success.
+    using CatalogCallback = std::function<void(const OnlineArtistCatalog& catalog, const QString& error)>;
+
+    /// @brief Searches YouTube Music for songs and releases by an artist's name, up to 100 and 60.
+    ///
+    /// The rows are search results: some may belong to other artists.
+    /// @param artist Name of the artist.
+    /// @param context The callback is dropped if this object is destroyed first.
+    /// @param callback Called once, on the main thread.
+    void FetchArtistCatalog(const QString& artist, QObject* context, CatalogCallback callback);
 
     /// @brief Called for each line of a listing as it arrives.
     using ListItemCallback = std::function<void(const OnlineListItem& item)>;
@@ -157,6 +169,7 @@ private:
 
     QList<OnlineBackend*> backends;
     YtDlpBackend* ytDlp = nullptr;
+    MusicCatalogClient* musicCatalog = nullptr;
 
     QHash<quint64, QPointer<QProcess>> listings;
     quint64 nextListing = 1;

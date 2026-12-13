@@ -19,6 +19,7 @@
 #include "IconImageProvider.h"
 #include "Library/LibrarySubsystem.h"
 #include "Online/BrowserBridge.h"
+#include "Queue/QueueSubsystem.h"
 #include "Sync/SyncSubsystem.h"
 #include "SyncViewModel.h"
 #include "SystemMediaControls.h"
@@ -73,6 +74,7 @@ bool AppInstance::init()
 
     LibrarySubsystem::Get().Initialize();
     DownloadSubsystem::Get().Initialize();
+    QueueSubsystem::Get().Initialize();
 
     controlServer = new QAppUpdater::AppControlServer(this);
     connect(controlServer, &QAppUpdater::AppControlServer::quitRequested, qApp, &QCoreApplication::quit,

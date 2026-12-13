@@ -11,8 +11,8 @@ namespace AppConfigs
 {
     /// @brief Id of the Settings config.
     ///
-    /// User values live in `Saved/Settings.toml`; defaults come from `Config/DefaultSettings.toml`
-    /// and RegisterAppConfigs().
+    /// User values live in `Saved/Settings.toml` (`Saved/Settings-<profile>.toml` under a profile, see GetProfile());
+    /// defaults come from `Config/DefaultSettings.toml` and RegisterAppConfigs().
     inline const QString Settings = QStringLiteral("Settings");
 
     /// @brief Keys of every application setting in the Settings config.
@@ -43,6 +43,10 @@ namespace AppConfigs
         inline const QString PlayerShuffle = QStringLiteral("player.shuffle");
         /// @brief QString `"off"` / `"all"` / `"one"`: repeat mode, restored on start.
         inline const QString PlayerRepeat = QStringLiteral("player.repeat");
+        /// @brief bool: bring every track to the same loudness (PlayerSubsystem).
+        inline const QString NormalizeVolume = QStringLiteral("player.normalizeVolume");
+        /// @brief QString, one of AppConfigs::NormalizeTarget: the loudness tracks are brought to.
+        inline const QString NormalizeTarget = QStringLiteral("player.normalizeTarget");
 
         /// @brief QString: id of the search backend tried first (`"innertube"`, `"ytdlp"`).
         inline const QString OnlineSearchSource = QStringLiteral("online.searchSource");
@@ -68,6 +72,9 @@ namespace AppConfigs
         /// @brief QStringList: ids of the sections collapsed on the settings screen.
         inline const QString CollapsedSettingsSections = QStringLiteral("ui.collapsedSettingsSections");
 
+        /// @brief bool: the page of an artist looks for more of their music on YouTube Music.
+        inline const QString ArtistOnlineLookup = QStringLiteral("ui.artistOnlineLookup");
+
         /// @brief bool: sync with paired devices (SyncSubsystem).
         inline const QString SyncEnabled = QStringLiteral("sync.enabled");
         /// @brief QString: the name other devices see; empty for the computer name.
@@ -90,6 +97,14 @@ namespace AppConfigs
         inline const QString Opus = QStringLiteral("opus"); ///< Opus in webm.
     }
 
+    /// @brief Values of SettingsKeys::NormalizeTarget.
+    namespace NormalizeTarget
+    {
+        inline const QString Quiet = QStringLiteral("quiet");   ///< -19 LUFS: room for dynamics, louder tracks are not cut.
+        inline const QString Normal = QStringLiteral("normal"); ///< -14 LUFS, as streaming services do.
+        inline const QString Loud = QStringLiteral("loud");     ///< -11 LUFS: quiet tracks are lifted only as far as their peaks allow.
+    }
+
     /// @brief Values of SettingsKeys::AudioQuality.
     namespace AudioQuality
     {
@@ -110,6 +125,16 @@ namespace AppConfigs
 
     /// @brief Directory of the executable.
     QString GetAppRoot();
+
+    /// @brief The profile named by the SOUNDLINK_PROFILE environment variable (1 to 16 letters and digits); empty
+    /// without one or when the value is not a valid name.
+    ///
+    /// A profile is a separate set of everything the app keeps, so a second instance can run from the same folder,
+    /// e.g. to try sync between two devices on one PC: settings in `Saved/Settings-<profile>.toml` and, because
+    /// main() names the application "SoundLink-<profile>", data and cache in `%LOCALAPPDATA%/SoundLink-<profile>`.
+    /// Its music folder defaults to `<app>/Music-<profile>` rather than the system Music folder, so instances don't
+    /// share files.
+    QString GetProfile();
 
     /// @brief Reads a bool from the Settings config.
     /// @param key A key from SettingsKeys.

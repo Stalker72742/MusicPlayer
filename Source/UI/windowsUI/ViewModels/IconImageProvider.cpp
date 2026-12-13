@@ -311,6 +311,19 @@ namespace
                 DrawSpeaker(c);
                 c.Arc(13, 12, 3.5, -Pi / 3, Pi / 3);
             }},
+            {QStringLiteral("save"), [](Canvas& c) {
+                c.Line({{5, 5}, {16, 5}, {19, 8}, {19, 19}, {5, 19}}, true);
+                c.Line({{8, 5}, {8, 9}, {14, 9}, {14, 5}});
+                c.Line({{8, 19}, {8, 13}, {16, 13}, {16, 19}});
+            }},
+            {QStringLiteral("ban"), [](Canvas& c) {
+                c.Circle(12, 12, 8);
+                c.Line({{6.4, 6.4}, {17.6, 17.6}});
+            }},
+            {QStringLiteral("artist"), [](Canvas& c) {
+                c.Circle(12, 8, 4);
+                c.Arc(12, 21, 8, Pi, 2 * Pi);
+            }},
             {QStringLiteral("more"), [](Canvas& c) {
                 c.Dot(6, 12, 1.3);
                 c.Dot(12, 12, 1.3);

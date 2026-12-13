@@ -27,6 +27,8 @@ Item {
     property string emptyActionText: ""
 
     // Search results: a click plays just that track; library lists queue the whole list on double click.
+    // YouTube lists: the artist and the channel of a row open their artist page.
+    property bool authorLinks: false
     property bool singleTrackPlayback: false
     // Playlists: a single click queues the whole list.
     property bool clickToPlay: false
@@ -194,6 +196,10 @@ Item {
     property Component headerActions: null
     // A picture left of the title (an artist's photo, an album cover).
     property Component headerArt: null
+    // Replaces the picture, the title and the subtitle.
+    property Component customHeader: null
+    // At the right end of the tabs row.
+    property Component tabsTrailing: null
 
     // Rows can be dragged by their grip; moveRequested(from, to) asks the owner to reorder.
     property bool reorderable: false
@@ -224,7 +230,15 @@ Item {
         anchors.topMargin: 32
         spacing: 16
 
+        Loader {
+            active: root.customHeader !== null
+            visible: active
+            Layout.fillWidth: true
+            sourceComponent: root.customHeader
+        }
+
         RowLayout {
+            visible: root.customHeader === null
             Layout.fillWidth: true
             spacing: 24
 
@@ -256,21 +270,32 @@ Item {
             sourceComponent: selectionBar
         }
 
-        Row {
+        RowLayout {
             visible: root.showTabs
-            spacing: 4
+            Layout.fillWidth: true
             Layout.topMargin: 4
+            spacing: 4
 
-            Repeater {
-                model: root.tabs
+            Flow {
+                Layout.fillWidth: true
+                spacing: 4
 
-                TabPill {
-                    required property var modelData
+                Repeater {
+                    model: root.tabs
 
-                    text: modelData.title
-                    selected: root.currentTab === modelData.id
-                    onClicked: root.currentTab = modelData.id
+                    TabPill {
+                        required property var modelData
+
+                        text: modelData.title
+                        selected: root.currentTab === modelData.id
+                        onClicked: root.currentTab = modelData.id
+                    }
                 }
+            }
+            Loader {
+                active: root.tabsTrailing !== null
+                visible: active
+                sourceComponent: root.tabsTrailing
             }
         }
 
@@ -446,6 +471,9 @@ Item {
                     if (!root.selecting && modifiers === Qt.NoModifier && !root.singleTrackPlayback && !root.clickToPlay)
                         PlayerViewModel.play(root.model, index);
                 }
+                authorLinks: root.authorLinks && !root.selecting
+                onArtistClicked: ArtistOnlineViewModel.openOfTrack(trackId)
+                onAlbumClicked: ArtistOnlineViewModel.openChannelOfTrack(trackId)
                 onLikeClicked: LibraryViewModel.toggleLiked(trackId)
                 onMoreClicked: (anchor) => {
                     root.menuRow = index;

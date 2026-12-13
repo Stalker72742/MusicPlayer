@@ -17,12 +17,13 @@
 namespace
 {
     constexpr quint32 Magic = 0x424C4C53;
-    constexpr quint32 FormatVersion = 3;
+    constexpr quint32 FormatVersion = 4;
     constexpr int JsonVersion = 1;
 
     constexpr quint8 FlagMissing = 1 << 0;
     constexpr quint8 FlagTagsFromFile = 1 << 1;
     constexpr quint8 FlagLiked = 1 << 2;
+    constexpr quint8 FlagLoudness = 1 << 3;
 
     qint64 ToMs(const QDateTime& time)
     {
@@ -46,6 +47,7 @@ namespace
         flags |= track.file.bMissing ? FlagMissing : 0;
         flags |= track.tags.bFromFile ? FlagTagsFromFile : 0;
         flags |= track.stats.bLiked ? FlagLiked : 0;
+        flags |= track.loudness.bKnown ? FlagLoudness : 0;
 
         out << track.id.value << flags;
         out << track.file.path << track.file.size << track.file.modifiedMs << track.file.fileId << track.file.volumeId;
@@ -56,6 +58,8 @@ namespace
         out << track.stream.pageUrl << track.stream.thumbnailUrl;
         out << track.stream.channelUrl;
         out << track.user.tagEdits;
+        if (track.loudness.bKnown)
+            out << static_cast<double>(track.loudness.lufs) << static_cast<double>(track.loudness.peak);
     }
 
     void ReadTrack(QDataStream& in, Track& track, quint32 version)
@@ -78,6 +82,13 @@ namespace
             in >> track.stream.channelUrl;
         if (version >= 3)
             in >> track.user.tagEdits;
+        if (version >= 4 && (flags & FlagLoudness))
+        {
+            double lufs = 0;
+            double peak = 0;
+            in >> lufs >> peak;
+            track.loudness = {static_cast<float>(lufs), static_cast<float>(peak), true};
+        }
 
         track.file.bMissing = flags & FlagMissing;
         track.tags.bFromFile = flags & FlagTagsFromFile;

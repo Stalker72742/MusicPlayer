@@ -4,11 +4,19 @@ import QtQuick
 import QtQuick.Controls
 import SoundLink 1.0
 
-// Playlists or channels found by the search; a click opens the page.
+// Playlists or channels found by the search; a click opens the playlist or the artist page.
 Item {
     id: root
 
+    property bool channels: false
     readonly property int listState: SearchViewModel.collectionsState
+
+    function openRow(entry) {
+        if (channels)
+            ArtistOnlineViewModel.open(entry.title, entry.url, entry.thumbnail);
+        else
+            OnlinePageViewModel.openLink(entry.url);
+    }
 
     ListView {
         id: list
@@ -34,13 +42,15 @@ Item {
                 cursorShape: Qt.PointingHandCursor
                 acceptedButtons: Qt.LeftButton | Qt.RightButton
                 onClicked: (mouse) => {
-                    const url = row.modelData.url;
+                    const entry = row.modelData;
+                    const url = entry.url;
                     if (mouse.button === Qt.LeftButton) {
-                        OnlinePageViewModel.openLink(url);
+                        root.openRow(entry);
                         return;
                     }
                     collectionMenu.openAt(row.mapToItem(null, mouse.x, mouse.y), [
-                        { text: "Open", icon: "list", action: () => OnlinePageViewModel.openLink(url) },
+                        { text: "Open", icon: "list", action: () => root.openRow(entry) },
+                        root.channels ? { text: "Open YouTube channel", icon: "globe", action: () => OnlinePageViewModel.openLink(url) } : null,
                         { text: "Open in browser", icon: "external", action: () => Qt.openUrlExternally(url) },
                         { text: "Copy link", icon: "link", action: () => LibraryViewModel.copyText(url) }
                     ]);

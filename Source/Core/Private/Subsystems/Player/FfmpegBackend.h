@@ -18,7 +18,8 @@ class WasapiOutput;
 /// @brief Our own playback: FFmpeg reads and decodes on a worker thread, WasapiOutput sends the samples to the device.
 ///
 /// The source goes through an AVIOContext of ours, which is what lets every byte read be copied out
-/// (Capability::SourceData). The sound passes through a ring buffer, the place for future DSP.
+/// (Capability::SourceData). The decoder thread measures loudness (LoudnessMeter, Capability::Loudness);
+/// the output applies the volume and the normalization gain.
 class FfmpegBackend : public AudioBackend
 {
     Q_OBJECT
@@ -28,7 +29,7 @@ public:
     ~FfmpegBackend() override;
 
     QString GetId() const override { return QStringLiteral("ffmpeg"); }
-    Capabilities GetCapabilities() const override { return SourceData; }
+    Capabilities GetCapabilities() const override { return SourceData | Loudness; }
 
     void SetSource(const QUrl& source) override;
     void Play() override;
@@ -41,6 +42,7 @@ public:
     void SetVolume(float linear) override;
     void SetOutputDevice(const QByteArray& deviceId) override;
     void SetSourceDataEnabled(bool bEnabled) override { bSourceData = bEnabled; }
+    void SetNormalizationGain(float linear) override;
 
 private:
     /// False if no device could be opened; the error is reported.
@@ -60,6 +62,7 @@ private:
 
     State state = State::Stopped;
     float volume = 1.0f;
+    float normalizationGain = 1.0f;
     bool bSourceData = false;
     qint64 duration = 0;
     qint64 baseMs = 0;

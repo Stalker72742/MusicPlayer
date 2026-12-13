@@ -21,10 +21,11 @@ LibraryView {
         { id: "playlist", title: "Playlists" },
         { id: "channel", title: "Authors" }
     ]
-    tabContent: OnlineCollectionList {}
+    tabContent: OnlineCollectionList { channels: root.currentTab === "channel" }
     onCurrentTabChanged: if (currentTab !== "all") SearchViewModel.loadCollections(currentTab)
     onQueryChanged: currentTab = "all"
     singleTrackPlayback: true
+    authorLinks: true
     loadingMore: SearchViewModel.loadingMore
     onEndReached: SearchViewModel.loadMore()
     albumHeader: "Channel"

@@ -57,7 +57,9 @@ public:
         Settings,
         About,
         Updates,
-        Collection ///< An artist, album or genre of the library.
+        Collection, ///< An artist, album or genre of the library.
+        Queue,      ///< What plays now and next.
+        NewQueue    ///< A queue being put together while the current one plays on.
     };
     Q_ENUM(Page)
 
@@ -87,6 +89,11 @@ public:
     QString GetSearchQuery() const { return current.searchQuery; }
     QString GetCollectionKind() const { return current.collectionKind; }
     QString GetCollectionKey() const { return current.collectionKey; }
+    /// @brief An artist opened by openArtist(): the name; empty for what was opened from the library.
+    QString GetCollectionName() const { return current.collectionName; }
+    /// @brief An artist opened by openArtist(): the YouTube channel and its picture, may be empty.
+    QString GetCollectionUrl() const { return current.collectionUrl; }
+    QString GetCollectionImage() const { return current.collectionImage; }
     /// @brief What the screen of the current location saved when it was left last; empty for a new location.
     QVariantMap GetPageState() const { return current.state; }
     bool CanGoBack() const { return !backStack.isEmpty(); }
@@ -110,6 +117,9 @@ public:
 
     /// @brief Opens an artist, album or genre (CatalogViewModel shows it).
     Q_INVOKABLE void openCollection(const QString& kind, const QString& key);
+
+    /// @brief Opens an artist the library may know nothing about; QML goes through ArtistOnlineViewModel::open().
+    void openArtist(const QString& key, const QString& name, const QString& channelUrl, const QString& imageUrl);
 
     /// @brief Returns to the previous location, if any. Deleted playlists are skipped.
     Q_INVOKABLE void goBack();
@@ -145,6 +155,10 @@ private:
         QString searchQuery;
         QString collectionKind;
         QString collectionKey;
+        /// Set by openArtist(); not part of where the location is.
+        QString collectionName;
+        QString collectionUrl;
+        QString collectionImage;
         /// Saved by the screen; not part of where the location is.
         QVariantMap state;
 

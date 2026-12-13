@@ -296,6 +296,9 @@ private:
     bool IsBusyWith(const QString& peerId) const;
     void RebuildManualTargets();
     void SyncLinksWithPeers();
+    /// Dialing `address` reached this device itself (NAT hairpin, an emulator, a peer that saw our own address):
+    /// it is dropped from every device's addresses and not dialed again until the network changes.
+    void ForgetSelfAddress(const QString& address);
 
     QString NewPairingCode() const;
     void OnBadCode();
@@ -314,6 +317,7 @@ private:
     QHash<QString, PeerLink> links;
     QList<ManualTarget> manualTargets;
     QStringList sentEndpoints;
+    QStringList selfAddresses;
 
     QString pairingCode;
     qint64 pairingExpiresMs = 0;

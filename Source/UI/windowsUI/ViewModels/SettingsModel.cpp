@@ -136,6 +136,20 @@ SettingsModel::SettingsModel()
         DiscordSubsystem::Get().ApplySetting();
     };
 
+    auto applyNormalization = [](Setting setting) {
+        const auto write = setting.write;
+        setting.write = [write](const QVariant& value) {
+            write(value);
+            PlayerSubsystem::Get().ApplyNormalizationSetting();
+        };
+        const auto reset = setting.reset;
+        setting.reset = [reset] {
+            reset();
+            PlayerSubsystem::Get().ApplyNormalizationSetting();
+        };
+        return setting;
+    };
+
     auto syncToggle = [&toggle](QString key, QString section, QString title, QString description) {
         Setting setting = toggle(key, section, title, description);
         const auto write = setting.write;
@@ -166,6 +180,15 @@ SettingsModel::SettingsModel()
         discord,
 
         output,
+        applyNormalization(toggle(AppConfigs::SettingsKeys::NormalizeVolume, QStringLiteral("general.playback"),
+            QStringLiteral("Normalize volume"),
+            QStringLiteral("Play every track at the same loudness. A track is measured while it plays; from the second "
+                           "listen on it starts at the right level, and quiet tracks are lifted only then"))),
+        applyNormalization(configChoice(AppConfigs::SettingsKeys::NormalizeTarget, QStringLiteral("general.playback"),
+            QStringLiteral("Normalization level"),
+            QStringLiteral("Quiet keeps the most dynamics; Loud lifts quiet tracks only as far as their peaks allow"),
+            {{AppConfigs::NormalizeTarget::Normal, QStringLiteral("Normal")}, {AppConfigs::NormalizeTarget::Quiet, QStringLiteral("Quiet")},
+                {AppConfigs::NormalizeTarget::Loud, QStringLiteral("Loud")}})),
         configChoice(AppConfigs::SettingsKeys::AudioQuality, QStringLiteral("general.playback"), QStringLiteral("Audio quality"),
             QStringLiteral("Of YouTube streams and downloads. High is AAC, which every player and tag editor handles"),
             {{AppConfigs::AudioQuality::Best, QStringLiteral("Best")}, {AppConfigs::AudioQuality::High, QStringLiteral("High")},
@@ -183,7 +206,8 @@ SettingsModel::SettingsModel()
             {{AppConfigs::DownloadFormat::Auto, QStringLiteral("By quality")}, {AppConfigs::DownloadFormat::M4a, QStringLiteral("M4A")},
                 {AppConfigs::DownloadFormat::Opus, QStringLiteral("Opus")}}),
         toggle(AppConfigs::SettingsKeys::SaveWhileListening, QStringLiteral("library.downloads"), QStringLiteral("Save tracks while listening"),
-            QStringLiteral("A YouTube track played to its end stays as a file, with no second download")),
+            QStringLiteral("A YouTube track listened to from start to end stays as a file, with no second download. "
+                           "Skipped parts and skipped tracks are not kept")),
 
         statusRow(QStringLiteral("online.browserExtension"), QStringLiteral("online.extension"), QStringLiteral("Browser extension"),
             QStringLiteral("Plays YouTube with your browser's own session, so bot checks pass the way they do there. "

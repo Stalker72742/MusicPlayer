@@ -7,6 +7,7 @@
 #include <QList>
 #include <QMetaType>
 #include <QString>
+#include <QStringList>
 
 /// @brief A search result: what a search gives without opening the page.
 struct OnlineEntry
@@ -37,6 +38,32 @@ struct OnlineListItem
     QString listTitle;      ///< Title of the list this line belongs to.
     QString listChannel;    ///< Owner of the list.
     QString listChannelUrl; ///< Channel page of the owner; may be empty.
+};
+
+/// @brief A song of YouTube Music.
+struct OnlineSong
+{
+    OnlineEntry entry;   ///< The channel is every artist joined, channelUrl the first artist's.
+    QStringList artists; ///< Main artist first.
+    QString album;       ///< May be empty.
+};
+
+/// @brief An album, single or EP of YouTube Music.
+struct OnlineRelease
+{
+    QString title;
+    QString type;         ///< "Album", "Single", "EP".
+    QStringList artists;  ///< Main artist first.
+    int year = 0;         ///< 0 if unknown.
+    QString playlistUrl;  ///< Public playlist with its tracks, accepted by OnlineLink.
+    QString thumbnailUrl; ///< Cover.
+};
+
+/// @brief What a search by an artist's name found in YouTube Music, best matches first.
+struct OnlineArtistCatalog
+{
+    QList<OnlineSong> songs;
+    QList<OnlineRelease> releases;
 };
 
 /// @brief Why an online backend failed; decides whether the next backend is tried.

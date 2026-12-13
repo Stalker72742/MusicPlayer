@@ -17,7 +17,7 @@
 /// @brief A track is an id plus plain component structs.
 ///
 /// Each system writes only its own component: the scanner FileComponent, the metadata reader TagsComponent,
-/// the player and the UI StatsComponent, the user UserComponent.
+/// the player and the UI StatsComponent, the player LoudnessComponent, the user UserComponent.
 ///
 /// Identity is the TrackId, not where the audio comes from: an online track that gets a local copy keeps its id,
 /// so likes, tags and playlists stay. Playback prefers a local file and falls back to the stream.
@@ -76,6 +76,16 @@ struct StatsComponent
     bool bLiked = false;
 };
 
+/// @brief How loud the audio is, measured by the player (or taken from a ReplayGain tag) for volume normalization.
+///
+/// Forgotten when the file content changes.
+struct LoudnessComponent
+{
+    float lufs = 0;      ///< Integrated loudness, ITU-R BS.1770.
+    float peak = 0;      ///< Largest sample, linear (1.0 = full scale); 0 if unknown.
+    bool bKnown = false; ///< Measured over the whole track; otherwise the other fields mean nothing.
+};
+
 /// @brief What the user curates: free-form tags for smart playlists and their own values of the track's tags.
 struct UserComponent
 {
@@ -105,6 +115,7 @@ struct Track
     FileComponent file;
     TagsComponent tags;
     StatsComponent stats;
+    LoudnessComponent loudness;
     UserComponent user;
     StreamComponent stream;
 

@@ -17,6 +17,7 @@
 #include "AppConfigs.h"
 #include "BrowserAssistedBackend.h"
 #include "InnerTubeBackend.h"
+#include "MusicCatalogClient.h"
 #include "YtDlpBackend.h"
 
 namespace
@@ -30,6 +31,7 @@ namespace
 OnlineSubsystem::OnlineSubsystem()
 {
     ytDlp = new YtDlpBackend(this);
+    musicCatalog = new MusicCatalogClient(this);
 
     backends = {
         new BrowserAssistedBackend(ytDlp, this),
@@ -49,6 +51,16 @@ void OnlineSubsystem::Deinitialize()
 
     for (OnlineBackend* backend : backends)
         backend->Shutdown();
+    musicCatalog->Shutdown();
+}
+
+void OnlineSubsystem::FetchArtistCatalog(const QString& artist, QObject* context, CatalogCallback callback)
+{
+    musicCatalog->Fetch(artist, [guard = QPointer<QObject>(context), callback = std::move(callback)](
+        const OnlineArtistCatalog& catalog, const QString& error) {
+        if (guard)
+            callback(catalog, error);
+    });
 }
 
 QList<OnlineBackend*> OnlineSubsystem::GetOrder(bool bSearch) const

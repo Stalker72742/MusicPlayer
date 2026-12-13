@@ -259,6 +259,10 @@ void SyncEngine::Start()
 
     UpdatePlacementRoot(LibraryRoots());
     bLibraryReady = !library.IsScanning();
+    for (auto it = state.pendingMoves.cbegin(); it != state.pendingMoves.cend(); ++it)
+    {
+        deferred.insert(it.key());
+    }
     if (!statePath.isEmpty())
     {
         QFile lock(LockPathFor(statePath));
@@ -1331,6 +1335,8 @@ void SyncEngine::MergeConcurrent(const QString& key, const Sync::Record& record,
             {
                 Sync::Record forward = record;
                 forward.vv = merged.vv;
+                forward.hlc = merged.hlc;
+                forward.file.relPath = mine.file.relPath;
                 if (NeedsConfirmation(mine, forward))
                 {
                     AddConflict(Sync::ConflictType::RemoteChange, key, {}, peerId, mine, forward);
@@ -1347,6 +1353,7 @@ void SyncEngine::MergeConcurrent(const QString& key, const Sync::Record& record,
             merged.vv = vv;
             merged.hlc = std::max(mine.hlc, record.hlc);
             merged.bHave = false;
+            merged.file.relPath = record.file.relPath;
         }
         break;
     case Sync::Kind::Online:
@@ -1427,6 +1434,7 @@ void SyncEngine::AfterChange(const QString& key, const Sync::Record& before, con
             state.pendingNameChecks.remove(key);
             state.placements.remove(key);
             state.parked.remove(key);
+            state.pendingMoves.remove(key);
             if (bExisted && !before.bDeleted)
             {
                 ApplyFileTombstone(key, peerId);
@@ -1435,6 +1443,10 @@ void SyncEngine::AfterChange(const QString& key, const Sync::Record& before, con
         else if ((!bExisted || before.bDeleted) && !filesByUid.contains(record.uid))
         {
             state.pendingNameChecks.insert(key);
+        }
+        else if (bExisted && !before.bDeleted)
+        {
+            ApplyMove(key, before.file.relPath);
         }
         RefreshNeed(key);
         break;

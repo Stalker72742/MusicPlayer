@@ -24,7 +24,8 @@ public:
     enum Capability
     {
         NoCapabilities = 0,
-        SourceData = 1 << 0 ///< Hands out copies of the source bytes it reads: sourceDataReceived().
+        SourceData = 1 << 0, ///< Hands out copies of the source bytes it reads: sourceDataReceived().
+        Loudness = 1 << 1    ///< Measures the loudness of what it decodes (loudnessMeasured()) and applies SetNormalizationGain().
     };
     Q_DECLARE_FLAGS(Capabilities, Capability)
 
@@ -69,6 +70,12 @@ public:
     /// @brief Asks for sourceDataReceived(), for sources set from now on. Needs Capability::SourceData.
     virtual void SetSourceDataEnabled(bool bEnabled) { Q_UNUSED(bEnabled); }
 
+    /// @brief Sets the loudness normalization gain, applied on top of the volume with a smooth transition.
+    ///
+    /// Needs Capability::Loudness. Stays for the next sources until set again.
+    /// @param linear Multiplier of the samples; 1 leaves them as they are.
+    virtual void SetNormalizationGain(float linear) { Q_UNUSED(linear); }
+
 signals:
     void stateChanged();
     void positionChanged(qint64 positionMs);
@@ -88,6 +95,13 @@ signals:
     void sourceDataReceived(qint64 offset, const QByteArray& bytes);
     /// @brief The size of the source in bytes, when it is known.
     void sourceSizeKnown(qint64 size);
+
+    /// @brief How loud the source is (Capability::Loudness): sent again and again while it is decoded.
+    /// @param lufs Integrated loudness, ITU-R BS.1770.
+    /// @param peak Largest sample, linear (1.0 = full scale); 0 if unknown.
+    /// @param bWhole The value is for the whole source: it was decoded from start to end without a seek,
+    ///               or the file carries a ReplayGain tag. Otherwise an estimate from what was decoded so far.
+    void loudnessMeasured(double lufs, double peak, bool bWhole);
 };
 
 Q_DECLARE_OPERATORS_FOR_FLAGS(AudioBackend::Capabilities)

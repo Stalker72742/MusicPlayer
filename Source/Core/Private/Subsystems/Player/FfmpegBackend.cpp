@@ -11,16 +11,19 @@
 #include <QWaitCondition>
 
 #include <atomic>
+#include <cmath>
 
 extern "C"
 {
 #include <libavcodec/avcodec.h>
 #include <libavformat/avformat.h>
 #include <libavutil/channel_layout.h>
+#include <libavutil/replaygain.h>
 #include <libavutil/opt.h>
 #include <libswresample/swresample.h>
 }
 
+#include "LoudnessMeter.h"
 #include "PcmRing.h"
 #include "Player/AudioDevices.h"
 #include "WasapiOutput.h"
@@ -31,6 +34,44 @@ namespace
     constexpr int TickMs = 100;
     constexpr int IoBufferSize = 64 * 1024;
     constexpr int DrainTicks = 3;
+    /// Audio measured before the first loudness estimate, and between the next ones.
+    constexpr qint64 FirstLoudnessMs = 2000;
+    constexpr qint64 LoudnessIntervalMs = 1000;
+    /// ReplayGain 2.0 gains are relative to this loudness.
+    constexpr double ReplayGainReference = -18.0;
+
+    /// Loudness and peak from a ReplayGain tag or side data; false if the source has none.
+    bool ReadReplayGain(const AVFormatContext* container, const AVStream* stream, double& lufs, double& peak)
+    {
+        for (const AVDictionary* metadata : {stream->metadata, container->metadata})
+        {
+            const AVDictionaryEntry* gain = av_dict_get(metadata, "REPLAYGAIN_TRACK_GAIN", nullptr, 0);
+            if (!gain)
+                continue;
+            bool bOk = false;
+            const double db = QString::fromUtf8(gain->value).remove(QStringLiteral("dB"), Qt::CaseInsensitive).trimmed().toDouble(&bOk);
+            if (!bOk)
+                continue;
+            lufs = ReplayGainReference - db;
+            const AVDictionaryEntry* peakEntry = av_dict_get(metadata, "REPLAYGAIN_TRACK_PEAK", nullptr, 0);
+            peak = peakEntry ? QString::fromUtf8(peakEntry->value).trimmed().toDouble() : 0.0;
+            return true;
+        }
+
+        const AVPacketSideData* side = av_packet_side_data_get(stream->codecpar->coded_side_data, stream->codecpar->nb_coded_side_data,
+            AV_PKT_DATA_REPLAYGAIN);
+        if (side && side->size >= sizeof(AVReplayGain))
+        {
+            const auto* replayGain = reinterpret_cast<const AVReplayGain*>(side->data);
+            if (replayGain->track_gain != INT32_MIN)
+            {
+                lufs = ReplayGainReference - replayGain->track_gain / 100000.0;
+                peak = replayGain->track_peak > 0 ? replayGain->track_peak / 100000.0 : 0.0;
+                return true;
+            }
+        }
+        return false;
+    }
 
     QString ErrorText(int code)
     {
@@ -78,6 +119,7 @@ signals:
     void decodedToEnd();
     void dataRead(qint64 offset, const QByteArray& bytes);
     void sizeKnown(qint64 size);
+    void loudness(double lufs, double peak, bool bWhole);
 
 protected:
     void run() override
@@ -192,6 +234,21 @@ private:
         }
         const auto closeResampler = qScopeGuard([&resampler] { swr_free(&resampler); });
 
+        double tagLufs = 0;
+        double tagPeak = 0;
+        if (ReadReplayGain(container, stream, tagLufs, tagPeak))
+            emit loudness(tagLufs, tagPeak, true);
+
+        LoudnessMeter meter;
+        meter.Reset(sampleRate, channels);
+        bool bWholeSource = seekMs < 0;
+        qint64 nextReportMs = FirstLoudnessMs;
+        const auto report = [&](bool bFinal) {
+            const double lufs = meter.GetIntegrated();
+            if (!std::isnan(lufs))
+                emit loudness(lufs, meter.GetPeak(), bFinal && bWholeSource);
+        };
+
         qint64 durationMs = 0;
         if (container->duration > 0)
             durationMs = container->duration / (AV_TIME_BASE / 1000);
@@ -223,6 +280,7 @@ private:
                 avcodec_flush_buffers(codec);
                 swr_init(resampler);
                 dropBeforeMs = target;
+                bWholeSource = false;
                 bEnded = false;
                 bEndReported = false;
             }
@@ -232,6 +290,7 @@ private:
                 if (!bEndReported)
                 {
                     bEndReported = true;
+                    report(true);
                     emit decodedToEnd();
                 }
                 QMutexLocker lock(&endMutex);
@@ -285,7 +344,15 @@ private:
                 const int samples = swr_convert(resampler, &out, capacity, frame->extended_data, frame->nb_samples);
                 av_frame_unref(frame);
                 if (samples > 0)
+                {
+                    meter.Process(reinterpret_cast<const float*>(converted.constData()), samples);
+                    if (meter.GetMeasuredMs() >= nextReportMs)
+                    {
+                        nextReportMs = meter.GetMeasuredMs() + LoudnessIntervalMs;
+                        report(false);
+                    }
                     ring.Write(converted.constData(), samples * frameBytes, bInterrupted);
+                }
             }
         }
         return {};
@@ -352,6 +419,7 @@ bool FfmpegBackend::StartWorker(qint64 startMs)
     ring = std::make_unique<PcmRing>(qsizetype(output->GetSampleRate()) * output->GetBytesPerFrame() * RingSeconds);
     output->SetRing(ring.get());
     output->SetVolume(volume);
+    output->SetGain(normalizationGain);
     connect(output.get(), &WasapiOutput::deviceLost, this, [this, current] {
         if (current == generation)
             Reopen();
@@ -385,6 +453,10 @@ bool FfmpegBackend::StartWorker(qint64 startMs)
     connect(worker, &FfmpegWorker::sizeKnown, this, [this, current](qint64 size) {
         if (current == generation)
             emit sourceSizeKnown(size);
+    });
+    connect(worker, &FfmpegWorker::loudness, this, [this, current](double lufs, double peak, bool bWhole) {
+        if (current == generation)
+            emit loudnessMeasured(lufs, peak, bWhole);
     });
 
     worker->start();
@@ -482,6 +554,13 @@ void FfmpegBackend::SetVolume(float linear)
     volume = linear;
     if (output)
         output->SetVolume(volume);
+}
+
+void FfmpegBackend::SetNormalizationGain(float linear)
+{
+    normalizationGain = linear;
+    if (output)
+        output->SetGain(normalizationGain);
 }
 
 void FfmpegBackend::SetOutputDevice(const QByteArray& deviceId)

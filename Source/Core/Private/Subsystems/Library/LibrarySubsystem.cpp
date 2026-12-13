@@ -15,6 +15,7 @@
 #include <QTomlUtils/QTomlUtils.h>
 
 #include <algorithm>
+#include <cmath>
 #include <utility>
 
 #include "AppConfigs.h"
@@ -295,6 +296,9 @@ void LibrarySubsystem::ApplyScan(const ScanJob& job)
             bSaveNeeded = true;
         }
 
+        if (bContentChanged && !track->IsOnline())
+            track->loudness = {};
+
         if (track->IsOnline())
             continue;
 
@@ -354,6 +358,9 @@ void LibrarySubsystem::ApplyScan(const ScanJob& job)
         track->file = {file->path, file->size, file->modifiedMs, file->fileId, file->volumeId, false};
         found.insert(track->id);
         ++moved;
+
+        if (bContentChanged && !track->IsOnline())
+            track->loudness = {};
 
         if (track->IsOnline())
             continue;
@@ -792,6 +799,20 @@ void LibrarySubsystem::SetDuration(TrackId id, qint64 durationMs)
 
     track->tags.durationMs = durationMs;
     NotifyChanged();
+    ScheduleSave();
+}
+
+void LibrarySubsystem::SetLoudness(TrackId id, double lufs, double peak)
+{
+    Track* track = FindMutable(id);
+    if (!track || !std::isfinite(lufs))
+        return;
+
+    const LoudnessComponent value{static_cast<float>(lufs), static_cast<float>(peak), true};
+    if (track->loudness.bKnown && std::abs(track->loudness.lufs - value.lufs) < 0.05f && std::abs(track->loudness.peak - value.peak) < 0.001f)
+        return;
+
+    track->loudness = value;
     ScheduleSave();
 }
 

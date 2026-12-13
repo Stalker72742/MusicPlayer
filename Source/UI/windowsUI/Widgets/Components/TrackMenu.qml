@@ -161,6 +161,16 @@ Popup {
                 onTriggered: root.run(() => LibraryViewModel.toggleLiked(root.trackId))
             }
             MenuEntry {
+                iconName: "queue"
+                text: "Play next"
+                onTriggered: root.run(() => QueueViewModel.playNext([root.trackId]))
+            }
+            MenuEntry {
+                iconName: "plus"
+                text: "Add to queue"
+                onTriggered: root.run(() => QueueViewModel.addToQueue([root.trackId]))
+            }
+            MenuEntry {
                 iconName: "list"
                 text: "Add to playlist"
                 trailing: "chevron-right"
@@ -261,10 +271,13 @@ Popup {
 
             MenuEntry {
                 id: goArtist
-                visible: root.trackId > 0 && CatalogViewModel.hasOfTrack("artist", root.trackId)
+                visible: root.trackId > 0 && (root.online || CatalogViewModel.hasOfTrack("artist", root.trackId))
                 iconName: "library"
                 text: "Go to artist"
-                onTriggered: root.run(() => CatalogViewModel.openOfTrack("artist", root.trackId))
+                onTriggered: root.run(() => {
+                    if (!CatalogViewModel.openOfTrack("artist", root.trackId))
+                        ArtistOnlineViewModel.openOfTrack(root.trackId);
+                })
             }
             MenuEntry {
                 id: goAlbum
@@ -280,7 +293,7 @@ Popup {
             MenuEntry {
                 visible: root.online
                 iconName: "globe"
-                text: "Go to author"
+                text: "Go to YouTube channel"
                 onTriggered: root.run(() => OnlinePageViewModel.openAuthor(root.trackId))
             }
             MenuEntry {

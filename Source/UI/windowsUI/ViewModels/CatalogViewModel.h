@@ -71,6 +71,8 @@ class CatalogViewModel : public QObject
 
     /// @brief The open group; empty strings when it is gone.
     Q_PROPERTY(QString currentKind READ GetCurrentKind NOTIFY currentChanged)
+    /// @brief Key of the open group in the catalog; may differ from Navigation::collectionKey in spelling.
+    Q_PROPERTY(QString currentKey READ GetCurrentKey NOTIFY currentChanged)
     Q_PROPERTY(QString currentName READ GetCurrentName NOTIFY currentChanged)
     Q_PROPERTY(QString currentSubtitle READ GetCurrentSubtitle NOTIFY currentChanged)
     Q_PROPERTY(QUrl currentImage READ GetCurrentImage NOTIFY currentChanged)
@@ -91,6 +93,7 @@ public:
     CatalogListModel* GetGenres() { return &genresModel; }
 
     QString GetCurrentKind() const;
+    QString GetCurrentKey() const;
     QString GetCurrentName() const;
     QString GetCurrentSubtitle() const;
     QUrl GetCurrentImage() const;
@@ -154,6 +157,9 @@ private:
     const CatalogEntry* FindCurrent() const;
     const CatalogEntry* FindEntry(const QString& kind, const QString& key) const;
     void RefreshCurrent();
+
+    /// The open artist when the catalog has nothing under its key: the same name spelled otherwise, or no tracks at all.
+    std::optional<CatalogEntry> standIn;
 
     CatalogListModel artistsModel{CatalogKind::Artist};
     CatalogListModel albumsModel{CatalogKind::Album};

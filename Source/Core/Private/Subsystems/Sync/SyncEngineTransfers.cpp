@@ -1117,6 +1117,7 @@ void SyncEngine::KeepOldContent(const Sync::LocalFile& local)
 
 void SyncEngine::ApplyFileTombstone(const QString& key, const QString& peerId)
 {
+    state.pendingMoves.remove(key);
     const auto entry = state.entries.constFind(key);
     if (entry == state.entries.cend())
     {
@@ -1154,6 +1155,7 @@ void SyncEngine::ApplyFileTombstone(const QString& key, const QString& peerId)
             bPending = true;
             continue;
         }
+        PruneEmptyDirs(QFileInfo(local.path).absolutePath(), RootOf(local.path));
         const TrackId id = library.FindTrackByPath(local.path);
         const Track* track = id.IsValid() ? library.FindTrack(id) : nullptr;
         if (track && track->IsOnline())
@@ -1184,6 +1186,130 @@ void SyncEngine::ApplyFileTombstone(const QString& key, const QString& peerId)
     ScheduleProgress();
 }
 
+void SyncEngine::ApplyMove(const QString& key, const QString& oldRel)
+{
+    const QString pendingRel = state.pendingMoves.take(key);
+    const auto entry = state.entries.constFind(key);
+    if (entry == state.entries.cend() || entry->record.kind != Sync::Kind::File || entry->record.bDeleted)
+    {
+        return;
+    }
+    const Sync::Record record = entry->record;
+    const auto isOld = [&record, &oldRel, &pendingRel](const QString& rel)
+    {
+        if (rel.isEmpty() || SameRelPath(rel, record.file.relPath))
+        {
+            return false;
+        }
+        return (!oldRel.isEmpty() && SameRelPath(rel, oldRel)) || (!pendingRel.isEmpty() && SameRelPath(rel, pendingRel));
+    };
+    if (!isOld(oldRel) && !isOld(pendingRel))
+    {
+        return;
+    }
+
+    QStringList copies = filesByUid.values(record.uid);
+    std::sort(copies.begin(), copies.end());
+    LibrarySubsystem& library = LibrarySubsystem::Get();
+    QString waiting;
+    bool bFailed = false;
+    for (const QString& pathKey : std::as_const(copies))
+    {
+        const auto it = state.files.constFind(pathKey);
+        if (it == state.files.cend())
+        {
+            continue;
+        }
+        const Sync::LocalFile local = *it;
+        const QString root = RootOf(local.path);
+        const QString rel = RelPathFor(local.path);
+        if (root.isEmpty() || !isOld(rel))
+        {
+            continue;
+        }
+        const QString target = PathUnder(root, record.file.relPath);
+        if (target.isEmpty() || Sync::PathKey(target) == pathKey)
+        {
+            continue;
+        }
+        if (IsCurrentTrackFile(pathKey) || !IsUnchangedOnDisk(local))
+        {
+            if (waiting.isEmpty())
+            {
+                waiting = rel;
+            }
+            continue;
+        }
+        QString path = target;
+        bool bHeld = false;
+        if (QFileInfo::exists(path))
+        {
+            const auto holder = state.files.constFind(Sync::PathKey(path));
+            if (holder != state.files.cend() && !holder->uid.isEmpty())
+            {
+                const QString holderKey = Sync::MakeKey(Sync::Kind::File, holder->uid);
+                const auto holderEntry = state.entries.constFind(holderKey);
+                bHeld = holderEntry != state.entries.cend() && holderEntry->record.bDeleted &&
+                        deferred.contains(holderKey);
+            }
+            for (int n = 2; !bHeld && QFileInfo::exists(path); ++n)
+            {
+                path = n <= MaxNameSuffix ? WithSuffix(target, QStringLiteral(" (%1)").arg(n)) : QString();
+                if (path.isEmpty())
+                {
+                    break;
+                }
+            }
+        }
+        if (bHeld)
+        {
+            if (waiting.isEmpty())
+            {
+                waiting = rel;
+            }
+            continue;
+        }
+        const QString parent = QFileInfo(local.path).absolutePath();
+        const TrackId id = library.FindTrackByPath(local.path);
+        CloseServed(pathKey);
+        if (path.isEmpty() || !QDir().mkpath(QFileInfo(path).absolutePath()) || !QFile::rename(local.path, path))
+        {
+            qWarning() << "Sync: cannot move" << local.path << "to" << (path.isEmpty() ? target : path);
+            bFailed = true;
+            if (waiting.isEmpty())
+            {
+                waiting = rel;
+            }
+            continue;
+        }
+        Sync::LocalFile moved = local;
+        moved.path = path;
+        const QString movedKey = Sync::PathKey(path);
+        RemoveLocal(pathKey);
+        PutLocal(movedKey, moved);
+        goneSince.remove(pathKey);
+        detached.remove(pathKey);
+        DropCandidate(pathKey);
+        DropCandidate(movedKey);
+        if (id.IsValid())
+        {
+            library.SetFilePath(id, path);
+        }
+        PruneEmptyDirs(parent, root);
+    }
+    if (bFailed)
+    {
+        Backoff(key);
+    }
+    if (!waiting.isEmpty())
+    {
+        state.pendingMoves.insert(key, waiting);
+        deferred.insert(key);
+    }
+    ScheduleSave();
+    ScheduleProgress();
+}
+
 void SyncEngine::RetryDeferred()
 {
     if (!bStarted || deferred.isEmpty())
@@ -1206,6 +1332,10 @@ void SyncEngine::RetryDeferred()
             failures.value(key, 0) >= MaxFailures)
         {
             deferred.remove(key);
+            if (state.pendingMoves.remove(key) > 0)
+            {
+                ScheduleSave();
+            }
             continue;
         }
         (entry->record.bDeleted ? tombstones : others).append(key);
@@ -1219,6 +1349,10 @@ void SyncEngine::RetryDeferred()
     for (const QString& key : std::as_const(others))
     {
         deferred.remove(key);
+        if (state.pendingMoves.contains(key))
+        {
+            ApplyMove(key, QString());
+        }
         if (downloads.contains(key))
         {
             Finalize(key);

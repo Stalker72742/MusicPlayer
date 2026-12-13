@@ -1,5 +1,7 @@
 #include "CatalogViewModel.h"
 
+#include "ArtistOnlineViewModel.h"
+
 #include <QDesktopServices>
 #include <QDir>
 #include <QFileInfo>
@@ -10,7 +12,8 @@
 #include "Library/LibrarySubsystem.h"
 #include "LibraryViewModel.h"
 #include "Navigation.h"
-#include "Player/PlayerSubsystem.h"
+#include "Queue/QueueSubsystem.h"
+#include "QueueViewModel.h"
 
 namespace
 {
@@ -165,11 +168,25 @@ const CatalogEntry* CatalogViewModel::FindCurrent() const
 {
     const Navigation& navigation = Navigation::Get();
     const std::optional<CatalogKind> kind = KindOf(navigation.GetCollectionKind());
-    return kind ? CatalogSubsystem::Get().Find(*kind, navigation.GetCollectionKey()) : nullptr;
+    if (!kind)
+        return nullptr;
+
+    if (const CatalogEntry* entry = CatalogSubsystem::Get().Find(*kind, navigation.GetCollectionKey()))
+        return entry;
+    return *kind == CatalogKind::Artist && standIn ? &*standIn : nullptr;
 }
 
 void CatalogViewModel::RefreshCurrent()
 {
+    const Navigation& navigation = Navigation::Get();
+    const QString name = navigation.GetCollectionName();
+    standIn.reset();
+    if (!name.isEmpty())
+    {
+        const CatalogEntry* known = ArtistOnlineViewModel::FindArtist(navigation.GetCollectionKey(), name);
+        standIn = known ? *known : CatalogSubsystem::MakeArtist(name);
+    }
+
     QList<TrackData> data;
     if (const CatalogEntry* entry = FindCurrent())
     {
@@ -188,6 +205,12 @@ QString CatalogViewModel::GetCurrentKind() const
 {
     const CatalogEntry* entry = FindCurrent();
     return entry ? CatalogKindId(entry->kind) : QString();
+}
+
+QString CatalogViewModel::GetCurrentKey() const
+{
+    const CatalogEntry* entry = FindCurrent();
+    return entry ? entry->key : QString();
 }
 
 QString CatalogViewModel::GetCurrentName() const
@@ -222,6 +245,10 @@ QUrl CatalogViewModel::GetCurrentImage() const
     const QUrl url = ArtworkSubsystem::Get().GetImageUrl(entry->kind, entry->imageName);
     if (url.isEmpty())
     {
+        const QString channelImage = Navigation::Get().GetCollectionImage();
+        if (entry->tracks.isEmpty() && !channelImage.isEmpty())
+            return QUrl(channelImage);
+
         QMetaObject::invokeMethod(&ArtworkSubsystem::Get(), [entry = *entry] { ArtworkSubsystem::Get().Request(entry); },
             Qt::QueuedConnection);
     }
@@ -286,7 +313,7 @@ void CatalogViewModel::playGroup(const QString& kind, const QString& key)
 {
     const CatalogEntry* entry = FindEntry(kind, key);
     if (entry && !entry->tracks.isEmpty())
-        PlayerSubsystem::Get().PlayQueue(QList<TrackId>(entry->tracks.cbegin(), entry->tracks.cend()), 0);
+        QueueSubsystem::Get().Play(entry->tracks, 0, QueueViewModel::DescribeGroup(kind, key));
 }
 
 bool CatalogViewModel::hasImageOf(const QString& kind, const QString& key) const
@@ -340,7 +367,12 @@ void CatalogViewModel::showImageInFolderOf(const QString& kind, const QString& k
 const CatalogEntry* CatalogViewModel::FindEntry(const QString& kind, const QString& key) const
 {
     const std::optional<CatalogKind> parsed = KindOf(kind);
-    return parsed ? CatalogSubsystem::Get().Find(*parsed, key) : nullptr;
+    if (!parsed)
+        return nullptr;
+
+    if (const CatalogEntry* entry = CatalogSubsystem::Get().Find(*parsed, key))
+        return entry;
+    return *parsed == CatalogKind::Artist && standIn && standIn->key == key ? &*standIn : nullptr;
 }
 
 QStringList CatalogViewModel::names(const QString& kind) const

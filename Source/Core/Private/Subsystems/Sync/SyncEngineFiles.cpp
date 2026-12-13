@@ -150,6 +150,33 @@ namespace
         }
         return result;
     }
+
+    QStringList CleanSegments(const QString& relPath)
+    {
+        QString normalized = relPath;
+        normalized.replace(u'\\', u'/');
+        QStringList segments;
+        const QStringList parts = normalized.split(u'/', Qt::SkipEmptyParts);
+        for (const QString& part : parts)
+        {
+            if (part == QLatin1String(".") || part == QLatin1String(".."))
+            {
+                continue;
+            }
+            const QString segment = CleanSegment(part);
+            if (!segment.isEmpty())
+            {
+                segments.append(segment);
+            }
+        }
+        if (segments.size() > MaxPathSegments)
+        {
+            const QString last = segments.constLast();
+            segments = segments.mid(0, MaxPathSegments - 1);
+            segments.append(last);
+        }
+        return segments;
+    }
 }
 
 bool SyncEngine::OpenForReading(QFile& file, const QString& path)
@@ -358,37 +385,66 @@ QString SyncEngine::RelPathFor(const QString& path) const
 
 QString SyncEngine::PlacementPathFor(const QString& relPath) const
 {
-    if (placementRoot.isEmpty())
+    return PathUnder(placementRoot, relPath);
+}
+
+QString SyncEngine::PathUnder(const QString& root, const QString& relPath)
+{
+    if (root.isEmpty())
     {
         return {};
     }
-    QString normalized = relPath;
-    normalized.replace(u'\\', u'/');
-    QStringList segments;
-    const QStringList parts = normalized.split(u'/', Qt::SkipEmptyParts);
-    for (const QString& part : parts)
-    {
-        if (part == QLatin1String(".") || part == QLatin1String(".."))
-        {
-            continue;
-        }
-        const QString segment = CleanSegment(part);
-        if (!segment.isEmpty())
-        {
-            segments.append(segment);
-        }
-    }
+    const QStringList segments = CleanSegments(relPath);
     if (segments.isEmpty())
     {
         return {};
     }
-    if (segments.size() > MaxPathSegments)
+    return QDir::cleanPath(root + u'/' + segments.join(u'/'));
+}
+
+bool SyncEngine::SameRelPath(const QString& a, const QString& b)
+{
+    return CleanSegments(a).join(u'/').compare(CleanSegments(b).join(u'/'), Qt::CaseInsensitive) == 0;
+}
+
+void SyncEngine::CommitMove(const QString& uid, const QString& oldPath, const QString& newPath)
+{
+    if (uid.isEmpty())
     {
-        const QString last = segments.constLast();
-        segments = segments.mid(0, MaxPathSegments - 1);
-        segments.append(last);
+        return;
     }
-    return QDir::cleanPath(placementRoot + u'/' + segments.join(u'/'));
+    const QString key = Sync::MakeKey(Sync::Kind::File, uid);
+    const auto entry = state.entries.constFind(key);
+    if (entry == state.entries.cend() || entry->record.bDeleted || HasConflict(key))
+    {
+        return;
+    }
+    const QString oldRel = RelPathFor(oldPath);
+    const QString newRel = RelPathFor(newPath);
+    const auto pending = state.pendingMoves.constFind(key);
+    const bool bLeftPending = pending != state.pendingMoves.cend() && SameRelPath(oldRel, *pending);
+    if ((!bLeftPending && !SameRelPath(oldRel, entry->record.file.relPath)) ||
+        SameRelPath(newRel, entry->record.file.relPath))
+    {
+        return;
+    }
+    Sync::Record record = entry->record;
+    record.file.relPath = newRel;
+    Commit(key, record);
+}
+
+void SyncEngine::PruneEmptyDirs(const QString& dir, const QString& root)
+{
+    const QString rootKey = Sync::PathKey(root);
+    QString current = QDir::cleanPath(dir);
+    while (!current.isEmpty() && Sync::PathKey(current) != rootKey && IsWithin(Sync::PathKey(current), rootKey))
+    {
+        if (!QDir().rmdir(current))
+        {
+            break;
+        }
+        current = QFileInfo(current).absolutePath();
+    }
 }
 
 void SyncEngine::IndexFiles()
@@ -478,53 +534,53 @@ void SyncEngine::IndexFiles()
     {
         if (!state.files.contains(file.pathKey))
         {
-            QString from;
-            if (file.trackId != 0)
-            {
-                const QString byTrack = unseenByTrack.value(file.trackId);
-                if (!byTrack.isEmpty())
-                {
-                    const Sync::LocalFile old = state.files.value(byTrack);
-                    if (old.size == file.size && SameTime(old.mtimeMs, file.mtimeMs))
-                    {
-                        from = byTrack;
-                    }
-                }
-            }
+            QString from = file.trackId != 0 ? unseenByTrack.value(file.trackId) : QString();
             if (from.isEmpty())
             {
                 from = unseenByFingerprint.value(Fingerprint(file.size, file.mtimeMs, FileNameOf(file.pathKey)));
             }
-            if (!from.isEmpty() && state.files.contains(from))
+            if (!from.isEmpty() && state.files.contains(from) && QFileInfo::exists(file.path))
             {
-                Sync::LocalFile moved = state.files.value(from);
-                if (moved.trackId != 0)
+                const Sync::LocalFile old = state.files.value(from);
+                if (old.trackId != 0)
                 {
-                    unseenByTrack.remove(moved.trackId);
+                    unseenByTrack.remove(old.trackId);
                 }
-                unseenByFingerprint.remove(Fingerprint(moved.size, moved.mtimeMs, FileNameOf(from)));
+                unseenByFingerprint.remove(Fingerprint(old.size, old.mtimeMs, FileNameOf(from)));
+                const bool bSameContent = old.size == file.size && SameTime(old.mtimeMs, file.mtimeMs);
+                Sync::LocalFile moved = old;
                 moved.path = file.path;
                 moved.trackId = file.trackId;
-                moved.size = file.size;
-                moved.mtimeMs = file.mtimeMs;
+                if (bSameContent)
+                {
+                    moved.size = file.size;
+                    moved.mtimeMs = file.mtimeMs;
+                }
                 PutLocal(file.pathKey, moved);
                 RemoveLocal(from);
                 goneSince.remove(from);
                 CloseServed(from);
-                DropCandidate(file.pathKey);
-                continue;
+                CommitMove(moved.uid, old.path, file.path);
+                if (bSameContent)
+                {
+                    DropCandidate(file.pathKey);
+                    continue;
+                }
             }
-            const auto parked = detached.find(file.pathKey);
-            if (parked != detached.end() && !parked->sha.isEmpty() && parked->size == file.size &&
-                SameTime(parked->mtimeMs, file.mtimeMs))
+            else
             {
-                Sync::LocalFile local = *parked;
-                local.path = file.path;
-                local.trackId = file.trackId;
-                detached.erase(parked);
-                DropCandidate(file.pathKey);
-                LinkNewFile(local);
-                continue;
+                const auto parked = detached.find(file.pathKey);
+                if (parked != detached.end() && !parked->sha.isEmpty() && parked->size == file.size &&
+                    SameTime(parked->mtimeMs, file.mtimeMs))
+                {
+                    Sync::LocalFile local = *parked;
+                    local.path = file.path;
+                    local.trackId = file.trackId;
+                    detached.erase(parked);
+                    DropCandidate(file.pathKey);
+                    LinkNewFile(local);
+                    continue;
+                }
             }
         }
 
@@ -728,7 +784,6 @@ void SyncEngine::OnHashed(const QString& pathKey, const Candidate& result, const
             record.file.sha256 = sha;
             record.file.size = quint64(local.size);
             record.file.mtimeMs = local.mtimeMs;
-            record.file.relPath = RelPathFor(local.path);
             const Sync::TrackInfo info = InfoOf(local.trackId);
             if (!info.title.isEmpty())
             {
@@ -758,7 +813,6 @@ void SyncEngine::OnHashed(const QString& pathKey, const Candidate& result, const
             mine.file.sha256 = sha;
             mine.file.size = quint64(local.size);
             mine.file.mtimeMs = local.mtimeMs;
-            mine.file.relPath = RelPathFor(local.path);
             const Sync::TrackInfo info = InfoOf(local.trackId);
             if (!info.title.isEmpty())
             {

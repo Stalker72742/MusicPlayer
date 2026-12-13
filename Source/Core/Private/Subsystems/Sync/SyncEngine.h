@@ -259,6 +259,16 @@ private:
     void UpdatePlacementRoot(const QStringList& roots);
     QString RelPathFor(const QString& path) const;
     QString PlacementPathFor(const QString& relPath) const;
+    /// `relPath` under `root`: separators normalized, `.` and `..` dropped, every segment made a valid file name and
+    /// the depth capped; empty when nothing is left.
+    static QString PathUnder(const QString& root, const QString& relPath);
+    /// Whether two rel_paths name the same place once cleaned as PathUnder() cleans them, ignoring case.
+    static bool SameRelPath(const QString& a, const QString& b);
+    /// A local copy moved from `oldPath` to `newPath`: commits the new rel_path when the copy sat at the item's
+    /// rel_path, or at the one a pending move still has to leave.
+    void CommitMove(const QString& uid, const QString& oldPath, const QString& newPath);
+    /// Removes `dir` and then its parents while they are empty, stopping below `root`.
+    static void PruneEmptyDirs(const QString& dir, const QString& root);
     void IndexFiles();
     bool IsIndexIdle() const;
     void ScheduleHashing();
@@ -310,6 +320,11 @@ private:
     /// Before a local file is replaced or trashed: keeps its content if another item still needs it.
     void KeepOldContent(const Sync::LocalFile& local);
     void ApplyFileTombstone(const QString& key, const QString& peerId);
+    /// The rel_path of a File item changed from `oldRel`: local copies sitting at `oldRel` (or at the rel_path a
+    /// pending move still has to leave) within their deepest root move to the new rel_path in the same root. A copy
+    /// that is playing, changed on disk, blocked by a held name or failed to move waits in state.pendingMoves and is
+    /// retried with the deferred items.
+    void ApplyMove(const QString& key, const QString& oldRel);
     void RetryDeferred();
     void ServeBlock(const QString& peerId, const soundlink::sync::v1::BlockRequest& request);
     void Housekeeping();
@@ -360,7 +375,7 @@ private:
     QMultiHash<QByteArray, QString> localBySha;           ///< Verified content -> PathKey.
     QMultiHash<QString, QString> filesByUid;              ///< File uid -> PathKey of local copies.
     QSet<QString> needContent;                            ///< Alive File keys this device does not hold.
-    QSet<QString> deferred;                               ///< Keys waiting for the player to leave their file.
+    QSet<QString> deferred;                               ///< Keys waiting for the player to leave their file (or for a retry).
     QHash<QString, int> failures;                         ///< Key -> failed downloads in a row.
     QHash<QString, qint64> retryAtMs;                     ///< Key -> not downloaded or placed before this time.
     QHash<QString, Sync::LocalFile> detached;             ///< By PathKey: copies that left with their folder, relinked unread when they return.

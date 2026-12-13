@@ -189,6 +189,7 @@ namespace Sync
         QSet<QString> pendingNameChecks;   ///< Incoming File items not placed until checked against local names.
         QHash<QString, QString> placements; ///< File key -> path its next download must land at (resolutions, restores).
         QSet<QString> parked;              ///< File keys whose copies left the library folders: kept, not downloaded again.
+        QHash<QString, QString> pendingMoves; ///< File key -> rel_path its copies still sit at, moved once the player leaves them.
     };
 
     bool LoadState(const QString& path, State& state);

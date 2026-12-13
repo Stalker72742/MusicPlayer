@@ -83,6 +83,10 @@ private:
     void HandleRemoteHalfClose();
     void HandleUploadFinished();
     void Pump();
+    /// Ends the call: the client half-closes, the server sends the status. Trailers after response headers are a
+    /// HEADERS frame written to the socket here, because Qt's HPACK encoder refuses a response block without
+    /// `:status` and RFC 9113 forbids pseudo-headers in trailers. Called only with no DATA pending, so the frame
+    /// cannot land inside one Qt is writing.
     void SendFinish();
     void EndCall(int status, const QString& message, bool bReset);
 

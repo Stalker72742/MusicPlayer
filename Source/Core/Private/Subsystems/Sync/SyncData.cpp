@@ -20,7 +20,7 @@ namespace Sync
     namespace
     {
         constexpr quint32 StateMagic = 0x534C5354;
-        constexpr quint32 StateVersion = 1;
+        constexpr quint32 StateVersion = 2;
         constexpr int MaxHistory = 16;
         constexpr qsizetype MaxText = 4096;
         constexpr quint64 MaxFileSize = quint64(1) << 40;
@@ -292,7 +292,7 @@ namespace Sync
         quint32 magic = 0;
         quint32 version = 0;
         in >> magic >> version;
-        if (magic != StateMagic || version != StateVersion)
+        if (magic != StateMagic || version == 0 || version > StateVersion)
         {
             return false;
         }
@@ -329,6 +329,10 @@ namespace Sync
             loaded.conflicts.append(conflict);
         }
         in >> loaded.keptNamePairs >> loaded.pendingNameChecks >> loaded.placements >> loaded.parked;
+        if (version >= 2)
+        {
+            in >> loaded.pendingMoves;
+        }
         if (in.status() != QDataStream::Ok || !IsDeviceId(loaded.deviceId) || loaded.epoch == 0)
         {
             return false;
@@ -369,7 +373,7 @@ namespace Sync
         {
             out << conflict;
         }
-        out << state.keptNamePairs << state.pendingNameChecks << state.placements << state.parked;
+        out << state.keptNamePairs << state.pendingNameChecks << state.placements << state.parked << state.pendingMoves;
         if (out.status() != QDataStream::Ok)
         {
             file.cancelWriting();

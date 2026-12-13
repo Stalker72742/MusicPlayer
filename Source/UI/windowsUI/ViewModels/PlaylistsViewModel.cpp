@@ -7,8 +7,9 @@
 #include "Library/LibrarySubsystem.h"
 #include "LibraryViewModel.h"
 #include "Navigation.h"
-#include "Player/PlayerSubsystem.h"
 #include "Playlists/PlaylistSubsystem.h"
+#include "Queue/QueueSubsystem.h"
+#include "QueueViewModel.h"
 
 namespace
 {
@@ -200,7 +201,7 @@ void PlaylistsViewModel::play(const QString& id)
 {
     const QList<TrackId> tracks = PlaylistSubsystem::Get().Resolve(id);
     if (!tracks.isEmpty())
-        PlayerSubsystem::Get().PlayQueue(tracks, 0);
+        QueueSubsystem::Get().Play(tracks, 0, QueueViewModel::DescribePlaylist(id));
 }
 
 QVariantList PlaylistsViewModel::trackIdsOf(const QString& id) const

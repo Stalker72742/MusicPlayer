@@ -4,6 +4,7 @@
 #include <QJSEngine>
 #include <QUrl>
 
+#include "ArtistOnlineViewModel.h"
 #include "Downloads/DownloadSubsystem.h"
 #include "Library/LibrarySubsystem.h"
 #include "LibraryViewModel.h"
@@ -12,6 +13,7 @@
 #include "Online/OnlineSubsystem.h"
 #include "Player/PlayerSubsystem.h"
 #include "Playlists/PlaylistSubsystem.h"
+#include "Queue/QueueSubsystem.h"
 #include "SearchViewModel.h"
 
 namespace
@@ -351,11 +353,14 @@ void OnlinePageViewModel::DropUnusedTransientTracks()
 {
     QSet<TrackId> keep = SearchViewModel::Get().GetResultTracks();
     keep.unite(Get().idSet);
+    keep.unite(ArtistOnlineViewModel::Get().GetShownTracks());
 
     const PlayerSubsystem& player = PlayerSubsystem::Get();
     keep.insert(player.GetCurrentTrack());
     for (TrackId id : player.GetQueue())
         keep.insert(id);
+
+    keep.unite(QueueSubsystem::Get().GetReferenced());
 
     LibrarySubsystem::Get().RemoveTransientTracks(keep);
 }

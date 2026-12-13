@@ -188,6 +188,7 @@ void WasapiOutput::run()
         ready.release();
 
         const int frameBytes = GetBytesPerFrame();
+        float appliedGain = volume * gain;
         bool bRunning = false;
         bool bLost = false;
 
@@ -212,14 +213,22 @@ void WasapiOutput::run()
             const qsizetype got = source ? source->Read(reinterpret_cast<char*>(data), wanted) : 0;
             std::memset(data + got, 0, static_cast<size_t>(wanted - got));
 
-            const float gain = volume;
-            if (gain != 1.0f)
+            const float target = volume * gain;
+            const qsizetype gotFrames = got / frameBytes;
+            if (gotFrames > 0 && (target != 1.0f || appliedGain != 1.0f))
             {
                 auto* samples = reinterpret_cast<float*>(data);
-                const qsizetype count = got / static_cast<qsizetype>(sizeof(float));
-                for (qsizetype i = 0; i < count; ++i)
-                    samples[i] *= gain;
+                const float step = (target - appliedGain) / static_cast<float>(gotFrames);
+                float current = appliedGain;
+                for (qsizetype frame = 0; frame < gotFrames; ++frame)
+                {
+                    current += step;
+                    for (int c = 0; c < channels; ++c)
+                        samples[frame * channels + c] *= current;
+                }
             }
+            if (gotFrames > 0)
+                appliedGain = target;
 
             queuedFrames = static_cast<int>(padding + got / frameBytes);
             return render->ReleaseBuffer(frames, 0);

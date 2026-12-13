@@ -70,6 +70,8 @@ public:
 
     /// @brief Key of a name: whitespace collapsed, case folded.
     static QString MakeKey(const QString& name);
+    /// @brief An entry without tracks for an artist the library does not have.
+    static CatalogEntry MakeArtist(const QString& name);
     /// @brief Names of the artists of an artist tag.
     static QStringList SplitArtists(const QString& tag);
     /// @brief Names of the genres of a genre tag.

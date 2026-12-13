@@ -65,6 +65,8 @@ const QList<Navigation::PageInfo>& Navigation::GetPages()
         {Favorites, QStringLiteral("favorites"), QStringLiteral("Favorites"), QStringLiteral("heart")},
         {Recent, QStringLiteral("recent"), QStringLiteral("Recent"), QStringLiteral("clock")},
         {Downloads, QStringLiteral("downloads"), QStringLiteral("Downloads"), QStringLiteral("download")},
+        {Queue, QStringLiteral("queue"), QStringLiteral("Now playing"), QStringLiteral("queue")},
+        {NewQueue, QStringLiteral("newqueue"), QStringLiteral("New queue"), QStringLiteral("plus")},
         {Search, QStringLiteral("youtube"), QStringLiteral("YouTube results"), QStringLiteral("globe")},
         {About, QStringLiteral("about"), QStringLiteral("About"), QStringLiteral("info")},
         {Updates, QStringLiteral("updates"), QStringLiteral("Updates"), QStringLiteral("download")},
@@ -133,6 +135,24 @@ void Navigation::openCollection(const QString& kind, const QString& key)
     location.page = Collection;
     location.collectionKind = kind;
     location.collectionKey = key;
+    location.collectionName.clear();
+    location.collectionUrl.clear();
+    location.collectionImage.clear();
+    GoTo(location, Move::New);
+}
+
+void Navigation::openArtist(const QString& key, const QString& name, const QString& channelUrl, const QString& imageUrl)
+{
+    if (key.isEmpty() || name.isEmpty())
+        return;
+
+    Location location = current;
+    location.page = Collection;
+    location.collectionKind = CatalogKindId(CatalogKind::Artist);
+    location.collectionKey = key;
+    location.collectionName = name;
+    location.collectionUrl = channelUrl;
+    location.collectionImage = imageUrl;
     GoTo(location, Move::New);
 }
 
@@ -201,6 +221,8 @@ bool Navigation::IsAvailable(const Location& location)
     if (location.page == Collection)
     {
         const std::optional<CatalogKind> kind = ParseCatalogKind(location.collectionKind);
+        if (kind == CatalogKind::Artist && !location.collectionName.isEmpty())
+            return true;
         return kind && CatalogSubsystem::Get().Find(*kind, location.collectionKey) != nullptr;
     }
     return true;
@@ -269,6 +291,12 @@ QJsonObject Navigation::ToJson(const Location& location)
         object.insert(QStringLiteral("collectionKind"), location.collectionKind);
     if (!location.collectionKey.isEmpty())
         object.insert(QStringLiteral("collectionKey"), location.collectionKey);
+    if (!location.collectionName.isEmpty())
+        object.insert(QStringLiteral("collectionName"), location.collectionName);
+    if (!location.collectionUrl.isEmpty())
+        object.insert(QStringLiteral("collectionUrl"), location.collectionUrl);
+    if (!location.collectionImage.isEmpty())
+        object.insert(QStringLiteral("collectionImage"), location.collectionImage);
     if (!location.state.isEmpty())
         object.insert(QStringLiteral("state"), QJsonObject::fromVariantMap(location.state));
     return object;
@@ -288,6 +316,9 @@ bool Navigation::FromJson(const QJsonObject& object, Location& location)
     location.searchQuery = object.value(QStringLiteral("searchQuery")).toString();
     location.collectionKind = object.value(QStringLiteral("collectionKind")).toString();
     location.collectionKey = object.value(QStringLiteral("collectionKey")).toString();
+    location.collectionName = object.value(QStringLiteral("collectionName")).toString();
+    location.collectionUrl = object.value(QStringLiteral("collectionUrl")).toString();
+    location.collectionImage = object.value(QStringLiteral("collectionImage")).toString();
     location.state = object.value(QStringLiteral("state")).toObject().toVariantMap();
     if (!IsSettingsCategory(location.settingsCategory))
         location.settingsCategory = GetSettingsCategories().first().id;
