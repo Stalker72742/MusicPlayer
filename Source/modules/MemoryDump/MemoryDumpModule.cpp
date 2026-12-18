@@ -13,7 +13,6 @@
 #include "AppInstance.h"
 #include "AppModule.h"
 #include "MemoryDump.h"
-#include "TrayIcon.h"
 
 namespace
 {
@@ -24,31 +23,27 @@ namespace
     public:
         void Start(AppInstance& app) override
         {
-            TrayIcon* tray = app.getTrayIcon();
-            if (tray)
-                tray->AddAction(QStringLiteral("Dump memory"), [tray] { Dump(tray); });
+            app.addMenuCommand(QStringLiteral("Dump memory"), [&app] { Dump(app); });
 
             if (QQuickWindow* window = app.getMainWindow())
             {
                 auto* shortcut = new QShortcut(QKeySequence(QStringLiteral("Ctrl+Shift+M")), window);
-                QObject::connect(shortcut, &QShortcut::activated, window, [tray] { Dump(tray); });
+                QObject::connect(shortcut, &QShortcut::activated, window, [&app] { Dump(app); });
             }
         }
 
     private:
-        static void Dump(TrayIcon* tray)
+        static void Dump(AppInstance& app)
         {
             const QString key = AppModule::GetSettingKey(QStringLiteral("memoryDump"), QStringLiteral("keepReports"));
             const QString path = MemoryDump::Write({}, qRound(AppConfigs::GetDouble(key, DefaultKeptReports)));
             qInfo() << "[MemoryDump] Written:" << path;
 
-            if (!tray)
-                return;
             if (path.isEmpty())
-                tray->ShowMessage(QStringLiteral("Memory dump"),
+                app.notify(QStringLiteral("Memory dump"),
                     QStringLiteral("Could not write to %1").arg(MemoryDump::GetDirectory()));
             else
-                tray->ShowMessage(QStringLiteral("Memory dump written"), path,
+                app.notify(QStringLiteral("Memory dump written"), path,
                     [path] { QDesktopServices::openUrl(QUrl::fromLocalFile(path)); });
         }
     };

@@ -9,9 +9,9 @@
 class QAction;
 class QMenu;
 
-/// @brief Tray icon with a menu: one item that shows or hides the window, the items of modules, Exit.
+/// @brief Tray icon with a menu: one item that shows or hides the window, the app's menu commands, Exit.
 ///
-/// Only emits requests; AppInstance connects them to its slots and tells it whether the window is shown.
+/// Only emits requests; the tray module connects them to the app and tells it whether the window is shown.
 /// Clicking the icon requests a toggle too.
 ///
 /// The menu is a dark QMenu that the icon opens itself: given to QSystemTrayIcon, Qt would turn it into a native
@@ -29,13 +29,13 @@ public:
 
     /// @brief Shows a short notification next to the tray.
     /// @param onClick Called if the user clicks this notification.
-    void ShowMessage(const QString& title, const QString& text, std::function<void()> onClick = {});
+    void ShowMessage(const QString& title, const QString& text, const std::function<void()>& onClick = {});
 
     /// @brief Makes the window item say "Hide SoundLink" or "Show SoundLink".
     void SetWindowShown(bool bShown);
 
-    /// @brief Adds an item above Exit; for modules (see AppModule).
-    QAction* AddAction(const QString& text, std::function<void()> onTriggered);
+    /// @brief Adds an item above Exit; the action stays its owner's.
+    void AddAction(QAction* action);
 
 signals:
     /// @brief The window item was chosen or the icon was clicked.
@@ -54,7 +54,7 @@ private:
     /// QMenu is a widget and cannot be a QObject child of the tray icon.
     std::unique_ptr<QMenu> menu;
     QAction* windowAction {nullptr};
-    /// Module items go above this separator.
+    /// Added items go above this separator.
     QAction* exitSeparator {nullptr};
     std::function<void()> messageClickHandler;
 };

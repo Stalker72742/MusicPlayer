@@ -15,7 +15,6 @@
 #include "AppInstance.h"
 #include "Navigation.h"
 #include "Sync/SyncSubsystem.h"
-#include "TrayIcon.h"
 
 namespace
 {
@@ -77,10 +76,12 @@ namespace
         return LastSeenText(device.lastSeenMs);
     }
 
-    TrayIcon* Tray()
+    void Notify(const QString& title, const QString& text, const std::function<void()>& onClick)
     {
-        AppInstance* app = AppInstance::getInstance();
-        return app ? app->getTrayIcon() : nullptr;
+        if (AppInstance* app = AppInstance::getInstance())
+        {
+            app->notify(title, text, onClick);
+        }
     }
 }
 
@@ -117,22 +118,15 @@ SyncViewModel::SyncViewModel()
 
     connect(&sync, &SyncSubsystem::conflictsAdded, this, [this](int count)
     {
-        if (TrayIcon* tray = Tray())
-        {
-            tray->ShowMessage(Plural(count, QStringLiteral("A sync conflict"), QStringLiteral("%1 sync conflicts")),
-                QStringLiteral("Choose which version to keep in Downloads › Sync"), [this] { ShowConflicts(); });
-        }
+        Notify(Plural(count, QStringLiteral("A sync conflict"), QStringLiteral("%1 sync conflicts")),
+            QStringLiteral("Choose which version to keep in Downloads › Sync"), [this] { ShowConflicts(); });
     });
 
     connect(&sync, &SyncSubsystem::filesTrashed, this, [](int count, const QString& peerName)
     {
-        if (TrayIcon* tray = Tray())
-        {
-            tray->ShowMessage(
-                Plural(count, QStringLiteral("A file went to the Recycle Bin"), QStringLiteral("%1 files went to the Recycle Bin")),
-                QStringLiteral("Deleted on %1. Click to open the Recycle Bin").arg(peerName),
-                [] { QProcess::startDetached(QStringLiteral("explorer.exe"), {QStringLiteral("shell:RecycleBinFolder")}); });
-        }
+        Notify(Plural(count, QStringLiteral("A file went to the Recycle Bin"), QStringLiteral("%1 files went to the Recycle Bin")),
+            QStringLiteral("Deleted on %1. Click to open the Recycle Bin").arg(peerName),
+            [] { QProcess::startDetached(QStringLiteral("explorer.exe"), {QStringLiteral("shell:RecycleBinFolder")}); });
     });
 }
 

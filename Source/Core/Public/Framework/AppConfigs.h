@@ -20,10 +20,6 @@ namespace AppConfigs
     /// Only values that differ from the defaults are written to `Saved/Settings.toml`.
     namespace SettingsKeys
     {
-        /// @brief bool: closing the window hides it to the tray (otherwise quits).
-        inline const QString CloseToTray = QStringLiteral("general.closeToTray");
-        /// @brief bool: start hidden in the tray.
-        inline const QString StartMinimized = QStringLiteral("general.startMinimized");
         /// @brief bool: show the playing track in Discord (DiscordSubsystem).
         inline const QString DiscordPresence = QStringLiteral("general.discordPresence");
 

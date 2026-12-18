@@ -6,8 +6,6 @@
 #include <QIcon>
 #include <QMenu>
 
-#include <utility>
-
 #ifdef Q_OS_WIN
 #include <windows.h>
 #endif
@@ -62,9 +60,9 @@ void TrayIcon::show()
     trayIcon->show();
 }
 
-void TrayIcon::ShowMessage(const QString& title, const QString& text, std::function<void()> onClick)
+void TrayIcon::ShowMessage(const QString& title, const QString& text, const std::function<void()>& onClick)
 {
-    messageClickHandler = std::move(onClick);
+    messageClickHandler = onClick;
     trayIcon->showMessage(title, text);
 }
 
@@ -73,17 +71,13 @@ void TrayIcon::SetWindowShown(bool bShown)
     windowAction->setText(bShown ? QStringLiteral("Hide SoundLink") : QStringLiteral("Show SoundLink"));
 }
 
-QAction* TrayIcon::AddAction(const QString& text, std::function<void()> onTriggered)
+void TrayIcon::AddAction(QAction* action)
 {
-    auto* action = new QAction(text, menu.get());
-    connect(action, &QAction::triggered, this, [onTriggered = std::move(onTriggered)] { onTriggered(); });
-
     const QList<QAction*> actions = menu->actions();
-    const bool bFirstModuleItem = actions.indexOf(exitSeparator) == actions.indexOf(windowAction) + 1;
-    if (bFirstModuleItem)
+    const bool bFirstAdded = actions.indexOf(exitSeparator) == actions.indexOf(windowAction) + 1;
+    if (bFirstAdded)
         menu->insertSeparator(exitSeparator);
     menu->insertAction(exitSeparator, action);
-    return action;
 }
 
 void TrayIcon::onActivated(QSystemTrayIcon::ActivationReason reason)

@@ -264,6 +264,12 @@ namespace
                 c.Rect(14, 10, 7, 10);
                 c.Dot(17.5, 17.5, 0.9);
             }},
+            {QStringLiteral("tray"), [](Canvas& c) {
+                c.Rect(3, 5, 18, 14);
+                c.Line({{3, 14.5}, {21, 14.5}});
+                c.Dot(17.5, 16.8, 0.9);
+                c.Dot(14.5, 16.8, 0.9);
+            }},
             {QStringLiteral("plugin"), [](Canvas& c) {
                 c.Line({{9, 3}, {9, 8}});
                 c.Line({{15, 3}, {15, 8}});

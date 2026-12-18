@@ -12,7 +12,7 @@
 class QJSEngine;
 class QQmlEngine;
 
-/// @brief Device sync for the UI (Settings › Sync, the Sync tab of Downloads) and its tray notifications. QML singleton.
+/// @brief Device sync for the UI (Settings › Sync, the Sync tab of Downloads) and its notifications. QML singleton.
 ///
 /// Backed by SyncSubsystem. AppInstance creates it at startup, so the notifications about conflicts and files moved
 /// to the Recycle Bin work before any QML asks for it.

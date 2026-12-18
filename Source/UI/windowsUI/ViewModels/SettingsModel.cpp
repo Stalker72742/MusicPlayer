@@ -174,10 +174,6 @@ SettingsModel::SettingsModel()
     folders.reset = [] { LibrarySubsystem::Get().ResetFolders(); };
 
     settings = {
-        toggle(AppConfigs::SettingsKeys::CloseToTray, QStringLiteral("general.app"), QStringLiteral("Close to tray"),
-            QStringLiteral("Keep playing in the tray when the window is closed; otherwise closing quits")),
-        toggle(AppConfigs::SettingsKeys::StartMinimized, QStringLiteral("general.app"), QStringLiteral("Start minimized"),
-            QStringLiteral("Start in the tray without showing the window")),
         discord,
 
         output,
@@ -390,12 +386,6 @@ QList<SettingsModel::SettingInfo> SettingsModel::GetSettingInfos() const
             infos.append({setting.key, setting.category, setting.title, setting.description});
     }
     return infos;
-}
-
-QVariant SettingsModel::valueOf(const QString& key) const
-{
-    const int row = FindRow(key);
-    return row >= 0 ? settings[row].GetValue() : QVariant();
 }
 
 QString SettingsModel::categoryTitle(const QString& id) const

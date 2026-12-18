@@ -207,12 +207,9 @@ ApplicationWindow {
         z: 102
     }
 
-    // Hides to the tray, or quits when "Close to tray" is off.
+    // Unless a module took the closing over: the tray icon hides the window instead.
     onClosing: function(close) {
         close.accepted = false
-        if (SettingsModel.valueOf("general.closeToTray"))
-            root.hide()
-        else
-            Qt.quit()
+        Qt.quit()
     }
 }

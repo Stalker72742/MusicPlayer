@@ -147,10 +147,6 @@ qt_add_executable(SoundLink
         core/private/subsystems/Sync/proto/generated/sync.qpb.h
         core/private/subsystems/Sync/proto/generated/sync.qpb.cpp
         core/private/subsystems/Sync/proto/generated/sync_qtprotoreg.cpp
-
-        # UI
-        ui/tray/TrayIcon.h
-        ui/tray/TrayIcon.cpp
 )
 
 # No console window outside Debug builds; Debug keeps it for qDebug output.
@@ -161,7 +157,6 @@ target_compile_definitions(SoundLink PRIVATE SOUNDLINK_VERSION="${PROJECT_VERSIO
 target_include_directories(SoundLink PRIVATE
         core/public/framework
         core/public/subsystems
-        ui/tray
         ui/windowsUI/ViewModels
         core/private/subsystems/Sync/proto/generated
 )
@@ -206,14 +201,34 @@ endif()
 
 # Optional modules (see AppModule): each option adds a module's sources, which register the module themselves;
 # the core does not know them. Developer tools are on by default everywhere but release builds
-# (Release, RelWithDebInfo, MinSizeRel); -D<option>=ON/OFF overrides it.
+# (Release, RelWithDebInfo, MinSizeRel), the rest everywhere; -D<option>=ON/OFF overrides it.
 if(NOT CMAKE_BUILD_TYPE MATCHES "^(Release|RelWithDebInfo|MinSizeRel)$")
     set(SOUNDLINK_DEV_MODULES_DEFAULT ON)
 else()
     set(SOUNDLINK_DEV_MODULES_DEFAULT OFF)
 endif()
 
-option(SOUNDLINK_MODULE_MEMORY_DUMP "Memory report for hunting leaks: tray item and Ctrl+Shift+M" ${SOUNDLINK_DEV_MODULES_DEFAULT})
+option(SOUNDLINK_MODULE_TRAY "Tray icon: closing to it, starting in it, notifications" ON)
+if(SOUNDLINK_MODULE_TRAY)
+    target_sources(SoundLink PRIVATE
+            modules/Tray/TrayIcon.h
+            modules/Tray/TrayIcon.cpp
+            modules/Tray/TrayModule.cpp
+    )
+    # tray_16.png is in "icons": the window icon uses it too.
+    qt_add_resources(SoundLink "tray_icons"
+            PREFIX "/icons"
+            BASE ui/windowsUI/Resources
+            FILES
+            ui/windowsUI/Resources/ApplicationIcon/tray_20.png
+            ui/windowsUI/Resources/ApplicationIcon/tray_24.png
+            ui/windowsUI/Resources/ApplicationIcon/tray_32.png
+            ui/windowsUI/Resources/ApplicationIcon/tray_40.png
+            ui/windowsUI/Resources/ApplicationIcon/tray_48.png
+    )
+endif()
+
+option(SOUNDLINK_MODULE_MEMORY_DUMP "Memory report for hunting leaks: menu command and Ctrl+Shift+M" ${SOUNDLINK_DEV_MODULES_DEFAULT})
 if(SOUNDLINK_MODULE_MEMORY_DUMP)
     target_sources(SoundLink PRIVATE
             modules/MemoryDump/MemoryDump.h
@@ -226,7 +241,7 @@ if(SOUNDLINK_MODULE_MEMORY_DUMP)
         target_link_libraries(SoundLink PRIVATE psapi)
     endif()
 endif()
-message(STATUS "SoundLink modules: memory dump = ${SOUNDLINK_MODULE_MEMORY_DUMP}")
+message(STATUS "SoundLink modules: tray = ${SOUNDLINK_MODULE_TRAY}, memory dump = ${SOUNDLINK_MODULE_MEMORY_DUMP}")
 
 # FFmpeg: built from source by tools/build-ffmpeg.sh (LGPL, audio only), used for playback, tags and by yt-dlp.
 set(FFMPEG_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../third_party/ffmpeg")
@@ -370,11 +385,6 @@ qt_add_resources(SoundLink "icons"
         BASE ui/windowsUI/Resources
         FILES
         ui/windowsUI/Resources/ApplicationIcon/tray_16.png
-        ui/windowsUI/Resources/ApplicationIcon/tray_20.png
-        ui/windowsUI/Resources/ApplicationIcon/tray_24.png
-        ui/windowsUI/Resources/ApplicationIcon/tray_32.png
-        ui/windowsUI/Resources/ApplicationIcon/tray_40.png
-        ui/windowsUI/Resources/ApplicationIcon/tray_48.png
         ui/windowsUI/Resources/ApplicationIcon/taskbar_20.png
         ui/windowsUI/Resources/ApplicationIcon/taskbar_24.png
         ui/windowsUI/Resources/ApplicationIcon/taskbar_32.png

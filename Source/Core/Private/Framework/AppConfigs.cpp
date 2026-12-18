@@ -73,8 +73,6 @@ void AppConfigs::RegisterAppConfigs()
         musicFolders.append(appRoot + "/Music");
     }
 
-    QTomlUtils::SetDefaultValue(Settings, SettingsKeys::CloseToTray, true);
-    QTomlUtils::SetDefaultValue(Settings, SettingsKeys::StartMinimized, false);
     QTomlUtils::SetDefaultValue(Settings, SettingsKeys::DiscordPresence, true);
 
     QTomlUtils::SetDefaultValue(Settings, SettingsKeys::MusicScanFolders, musicFolders);

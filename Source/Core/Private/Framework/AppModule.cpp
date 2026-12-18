@@ -10,6 +10,7 @@
 #include <QTomlUtils/QTomlUtils.h>
 
 #include <algorithm>
+#include <optional>
 
 #include "AppConfigs.h"
 
@@ -48,6 +49,30 @@ namespace
             default: qCritical() << "[AppModule] The default of" << key << "must be bool, double or QString"; break;
         }
     }
+
+    template <typename T>
+    void Copy(const QString& from, const QString& to)
+    {
+        if (const std::optional<T> value = QTomlUtils::FindPropertyValue<T>(AppConfigs::Settings, from))
+            QTomlUtils::SetPropertyValue(AppConfigs::Settings, to, *value);
+    }
+
+    void MoveUserValue(const QString& from, const QString& to, int type)
+    {
+        if (from.isEmpty() || !QTomlUtils::IsOverridden(AppConfigs::Settings, from))
+            return;
+
+        if (!QTomlUtils::IsOverridden(AppConfigs::Settings, to))
+        {
+            if (type == QMetaType::Bool)
+                Copy<bool>(from, to);
+            else if (type == QMetaType::Double)
+                Copy<double>(from, to);
+            else
+                Copy<QString>(from, to);
+        }
+        QTomlUtils::ResetToDefault(AppConfigs::Settings, from);
+    }
 }
 
 bool AppModule::Register(const Description& description, Factory factory)
@@ -80,7 +105,11 @@ void AppModule::RegisterConfigs()
     {
         SetDefault(EnabledKey(info.id), true);
         for (const ModuleSetting& setting : info.settings)
-            SetDefault(GetSettingKey(info.id, setting.name), setting.defaultValue);
+        {
+            const QString key = GetSettingKey(info.id, setting.name);
+            SetDefault(key, setting.defaultValue);
+            MoveUserValue(setting.formerKey, key, setting.defaultValue.typeId());
+        }
 
         if (IsEnabled(info.id))
             Running().insert(info.id);

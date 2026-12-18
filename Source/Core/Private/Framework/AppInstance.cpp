@@ -4,6 +4,7 @@
 
 #include "AppInstance.h"
 
+#include <QAction>
 #include <QApplication>
 #include <QDebug>
 #include <QIcon>
@@ -12,6 +13,8 @@
 #include <QQuickWindow>
 
 #include <QAppUpdater/AppControlServer.h>
+
+#include <utility>
 
 #include "AppConfigs.h"
 #include "AppModule.h"
@@ -24,7 +27,6 @@
 #include "Sync/SyncSubsystem.h"
 #include "SyncViewModel.h"
 #include "SystemMediaControls.h"
-#include "TrayIcon.h"
 #include "YtDlp/DenoSubsystem.h"
 #include "YtDlp/YtDlpSubsystem.h"
 
@@ -54,9 +56,6 @@ AppInstance::~AppInstance()
 
     delete engine;
     engine = nullptr;
-
-    delete trayIcon;
-    trayIcon = nullptr;
 
     instance = nullptr;
 }
@@ -90,14 +89,10 @@ bool AppInstance::init()
     if (!createMainWindow())
         return false;
 
-    createTrayIcon();
     createMediaControls();
     startModules();
 
     DiscordSubsystem::Get().Start();
-
-    if (AppConfigs::GetBool(AppConfigs::SettingsKeys::StartMinimized) && !QCoreApplication::arguments().contains(ShowWindowArgument))
-        hideMainWindow();
 
     YtDlpSubsystem::Get().StartAutoUpdate();
     DenoSubsystem::Get().EnsureInstalled();
@@ -135,7 +130,7 @@ void AppInstance::hideMainWindow()
 
 void AppInstance::toggleMainWindow()
 {
-    if (IsMainWindowShown())
+    if (isMainWindowShown())
         hideMainWindow();
     else
         showMainWindow();
@@ -157,7 +152,25 @@ void AppInstance::relaunch()
         qCritical() << "[AppInstance] Failed to start the app again";
 }
 
-bool AppInstance::IsMainWindowShown() const
+bool AppInstance::mayStartHidden()
+{
+    return !QCoreApplication::arguments().contains(ShowWindowArgument);
+}
+
+void AppInstance::addMenuCommand(const QString& text, std::function<void()> onTriggered)
+{
+    auto* command = new QAction(text, this);
+    connect(command, &QAction::triggered, this, [onTriggered = std::move(onTriggered)] { onTriggered(); });
+    menuCommands.append(command);
+    emit menuCommandAdded(command);
+}
+
+void AppInstance::notify(const QString& title, const QString& text, const std::function<void()>& onClick)
+{
+    emit notificationRequested(title, text, onClick);
+}
+
+bool AppInstance::isMainWindowShown() const
 {
     const QQuickWindow* window = getMainWindow();
     return window && window->isVisible() && !(window->windowStates() & Qt::WindowMinimized);
@@ -197,22 +210,6 @@ void AppInstance::allowTaskbarMinimize()
 void AppInstance::createMediaControls()
 {
     mediaControls = new SystemMediaControls(getMainWindow());
-}
-
-void AppInstance::createTrayIcon()
-{
-    trayIcon = new TrayIcon();
-
-    connect(trayIcon, &TrayIcon::toggleRequested, this, &AppInstance::toggleMainWindow);
-    connect(trayIcon, &TrayIcon::quitRequested, qApp, &QCoreApplication::quit);
-
-    const auto updateWindowItem = [this] { trayIcon->SetWindowShown(IsMainWindowShown()); };
-    QQuickWindow* window = getMainWindow();
-    connect(window, &QWindow::visibleChanged, trayIcon, updateWindowItem);
-    connect(window, &QWindow::windowStateChanged, trayIcon, updateWindowItem);
-    updateWindowItem();
-
-    trayIcon->show();
 }
 
 void AppInstance::startModules()

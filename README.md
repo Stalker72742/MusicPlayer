@@ -18,8 +18,8 @@ Current version: **0.2**
 - **Search everywhere** — one search field for pages, settings, tracks, playlists and YouTube, with tags:
   `yt:`, `lib:`, `go:`, `pl:`, `s:<category>;<setting>`.
 - **Player** — queue, shuffle, repeat (off / all / one), perceptual volume, output device selection.
-- **System integration** — tray icon (closing the window hides it to the tray), media keys and the Windows media
-  overlay (System Media Transport Controls), Discord Rich Presence.
+- **System integration** — tray icon (closing the window hides it to the tray; a plugin, so it can be turned off),
+  media keys and the Windows media overlay (System Media Transport Controls), Discord Rich Presence.
 - **Tools managed for you** — yt-dlp is installed and kept up to date automatically; ffmpeg and deno are
   installed on first start.
 - **Browser extension (optional)** — the SoundLink Bridge extension (Chrome, Firefox 128+) lends the player
@@ -34,7 +34,7 @@ cover art for local files.
 
 | Path | Contents |
 |---|---|
-| `source/` | CMake root: `main.cpp`, `core/` (framework and subsystems), `ui/` (tray icon, QML module, view models) |
+| `source/` | CMake root: `main.cpp`, `core/` (framework and subsystems), `ui/` (QML module, view models), `modules/` (plugins: tray icon, memory dump) |
 | `extension/` | The browser extension (MV3, one codebase for Chrome and Firefox) |
 | `third_party/QTomlUtils` | Submodule: TOML configs with default layers ([QTomlUtils](https://github.com/Stalker72742/QTomlUtils)) |
 | `third_party/QAppUpdater` | Submodule: updater, `bin/` layout and release packaging ([QAppUpdater](https://github.com/Stalker72742/QAppUpdater)) |

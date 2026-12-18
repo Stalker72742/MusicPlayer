@@ -31,13 +31,15 @@ struct ModuleSetting
     QString unit;
 
     QList<std::pair<QString, QString>> choices; ///< {stored value, shown title}; the first one is the default.
+
+    QString formerKey; ///< Where the setting was before the module had it: a value the user set there moves here.
 };
 
 /// @brief An optional part of the app that a build option compiles in; the UI calls it a plugin.
 ///
 /// The core never names a module. A module's sources are added to the target by its CMake option and register
 /// the module with SOUNDLINK_REGISTER_MODULE; AppInstance creates every module the user has not turned off at the
-/// end of init() and gives it the app, from which the module takes what it plugs into (tray menu, main window...).
+/// end of init() and gives it the app, from which the module takes what it plugs into (main window, menu commands...).
 /// Without the option nothing of the module is built, so nothing of it is left in the app.
 ///
 /// Turning a module on or off only writes the setting: it takes effect when the app starts next time, so a module
@@ -69,7 +71,7 @@ public:
 
     virtual ~AppModule() = default;
 
-    /// @brief Plugs the module into the app. Called once, when the main window and the tray icon exist.
+    /// @brief Plugs the module into the app. Called once, when the main window exists.
     virtual void Start(AppInstance& app) = 0;
 
     /// @brief Adds a module to the build's list; used by SOUNDLINK_REGISTER_MODULE before main().

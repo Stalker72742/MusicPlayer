@@ -106,8 +106,6 @@ public:
     /// @brief Collapses or expands a section on the settings screen and remembers it.
     Q_INVOKABLE void setSectionCollapsed(const QString& id, bool bCollapsed);
 
-    /// @brief The current value, e.g. for QML that acts on a setting once (closing the window).
-    Q_INVOKABLE QVariant valueOf(const QString& key) const;
     /// @brief Stores a new value; the type follows the setting's default.
     Q_INVOKABLE void setValue(const QString& key, const QVariant& value);
     /// @brief Restores the default value.
