@@ -17,10 +17,11 @@
 class MemoryDump
 {
 public:
-    /// @brief Writes a new report. Only the latest 50 reports are kept.
+    /// @brief Writes a new report.
     /// @param reason A note put at the top of the report, e.g. what triggered it.
+    /// @param maxReports How many of the latest reports are kept, this one included.
     /// @return The path of the report; empty if it could not be written.
-    static QString Write(const QString& reason = {});
+    static QString Write(const QString& reason = {}, int maxReports = 50);
 
     /// @brief The folder of the reports: `memory-dumps` in the app's cache folder.
     static QString GetDirectory();

@@ -6,6 +6,7 @@
 #include <QTomlUtils/QTomlUtils.h>
 
 #include "AppConfigs.h"
+#include "AppModule.h"
 #include "Catalog/ArtworkSubsystem.h"
 #include "Discord/DiscordSubsystem.h"
 #include "Library/LibrarySubsystem.h"
@@ -261,6 +262,27 @@ SettingsModel::SettingsModel()
             SyncAddresses),
     };
 
+    for (const AppModule::Info& info : AppModule::GetInfos())
+    {
+        const QString section = GetPluginSectionId(info.id);
+        for (const ModuleSetting& declared : info.settings)
+        {
+            const QString key = AppModule::GetSettingKey(info.id, declared.name);
+            if (!declared.choices.isEmpty())
+            {
+                settings.append(configChoice(key, section, declared.title, declared.description, declared.choices));
+                continue;
+            }
+
+            const int valueType = declared.defaultValue.typeId();
+            Setting setting{key, section, declared.title, declared.description,
+                valueType == QMetaType::Bool ? Toggle : valueType == QMetaType::Double ? Slider : Folder,
+                declared.defaultValue, declared.defaultValue, declared.minimum, declared.maximum, declared.step, declared.unit};
+            bind(setting);
+            settings.append(setting);
+        }
+    }
+
     for (Setting& setting : settings)
     {
         const SettingsCategory* category = FindCategoryOfSection(setting.section);
@@ -354,7 +376,19 @@ QList<SettingsModel::SettingInfo> SettingsModel::GetSettingInfos() const
 {
     QList<SettingInfo> infos;
     for (const Setting& setting : settings)
-        infos.append({setting.key, setting.category, setting.title, setting.description});
+    {
+        if (setting.category != PluginsCategory)
+            infos.append({setting.key, setting.category, setting.title, setting.description});
+    }
+
+    for (const AppModule::Info& info : AppModule::GetInfos())
+        infos.append({GetPluginSectionId(info.id), PluginsCategory, info.title, info.description});
+
+    for (const Setting& setting : settings)
+    {
+        if (setting.category == PluginsCategory)
+            infos.append({setting.key, setting.category, setting.title, setting.description});
+    }
     return infos;
 }
 
@@ -497,6 +531,16 @@ void SettingsCategoryFilter::SetCategory(const QString& value)
     emit categoryChanged();
 }
 
+void SettingsCategoryFilter::SetSection(const QString& value)
+{
+    if (section == value)
+        return;
+
+    section = value;
+    invalidateRowsFilter();
+    emit sectionChanged();
+}
+
 int SettingsCategoryFilter::rowOf(const QString& key) const
 {
     for (int row = 0; row < rowCount(); ++row)
@@ -510,5 +554,6 @@ int SettingsCategoryFilter::rowOf(const QString& key) const
 bool SettingsCategoryFilter::filterAcceptsRow(int sourceRow, const QModelIndex& sourceParent) const
 {
     const QModelIndex index = sourceModel()->index(sourceRow, 0, sourceParent);
-    return index.data(SettingsModel::CategoryRole).toString() == category;
+    return index.data(SettingsModel::CategoryRole).toString() == category
+        && (section.isEmpty() || index.data(SettingsModel::SectionRole).toString() == section);
 }

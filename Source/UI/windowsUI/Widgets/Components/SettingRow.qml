@@ -20,7 +20,22 @@ Item {
     required property string unit
     required property var options
 
+    // Lit for a moment, to show which setting search opened.
+    property bool flashed: false
+
     implicitHeight: Math.max(texts.implicitHeight, control.implicitHeight) + 28
+
+    Rectangle {
+        z: -1
+        anchors.fill: parent
+        anchors.leftMargin: -12
+        anchors.rightMargin: -12
+        radius: Theme.metrics.radiusMd
+        color: Theme.palette.selectedOverlay
+        opacity: root.flashed ? 1 : 0
+
+        Behavior on opacity { NumberAnimation { duration: Theme.motion.durationSlow } }
+    }
 
     Rectangle {
         anchors.left: parent.left
@@ -114,17 +129,25 @@ Item {
                 width: 180
                 value: (root.value - root.minimum) / (root.maximum - root.minimum)
                 onMoved: (fraction) => {
-                    const raw = root.minimum + fraction * (root.maximum - root.minimum);
-                    SettingsModel.setValue(root.key, Math.round(raw / root.step) * root.step);
+                    const steps = Math.round(fraction * (root.maximum - root.minimum) / root.step);
+                    // Rounded: 3 * 0.1 is 0.30000000000000004.
+                    SettingsModel.setValue(root.key, Number((root.minimum + steps * root.step).toFixed(6)));
                 }
             }
             Text {
                 anchors.verticalCenter: parent.verticalCenter
-                width: 36
-                text: root.value + " " + root.unit
+                width: Math.max(36, widest.advanceWidth)
+                text: (root.value + " " + root.unit).trim()
                 color: Theme.palette.textSecondary
                 font.family: Theme.typography.family
                 font.pixelSize: Theme.typography.bodySize
+
+                TextMetrics {
+                    id: widest
+                    font.family: Theme.typography.family
+                    font.pixelSize: Theme.typography.bodySize
+                    text: (root.maximum + " " + root.unit).trim()
+                }
             }
         }
     }

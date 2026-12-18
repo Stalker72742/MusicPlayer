@@ -7,6 +7,7 @@
 #include <QApplication>
 #include <QDebug>
 #include <QIcon>
+#include <QProcess>
 #include <QQmlApplicationEngine>
 #include <QQuickWindow>
 
@@ -30,6 +31,11 @@
 #ifdef Q_OS_WIN
 #include <windows.h>
 #endif
+
+namespace
+{
+    const QString ShowWindowArgument = QStringLiteral("--show-window");
+}
 
 AppInstance* AppInstance::instance = nullptr;
 
@@ -71,6 +77,7 @@ bool AppInstance::init()
     QApplication::setQuitOnLastWindowClosed(false);
 
     AppConfigs::RegisterAppConfigs();
+    AppModule::RegisterConfigs();
 
     LibrarySubsystem::Get().Initialize();
     DownloadSubsystem::Get().Initialize();
@@ -89,7 +96,7 @@ bool AppInstance::init()
 
     DiscordSubsystem::Get().Start();
 
-    if (AppConfigs::GetBool(AppConfigs::SettingsKeys::StartMinimized))
+    if (AppConfigs::GetBool(AppConfigs::SettingsKeys::StartMinimized) && !QCoreApplication::arguments().contains(ShowWindowArgument))
         hideMainWindow();
 
     YtDlpSubsystem::Get().StartAutoUpdate();
@@ -132,6 +139,22 @@ void AppInstance::toggleMainWindow()
         hideMainWindow();
     else
         showMainWindow();
+}
+
+void AppInstance::restart()
+{
+    bRestartRequested = true;
+    QCoreApplication::quit();
+}
+
+void AppInstance::relaunch()
+{
+    QStringList arguments = QCoreApplication::arguments().mid(1);
+    if (!arguments.contains(ShowWindowArgument))
+        arguments.append(ShowWindowArgument);
+
+    if (!QProcess::startDetached(QCoreApplication::applicationFilePath(), arguments))
+        qCritical() << "[AppInstance] Failed to start the app again";
 }
 
 bool AppInstance::IsMainWindowShown() const
@@ -194,9 +217,13 @@ void AppInstance::createTrayIcon()
 
 void AppInstance::startModules()
 {
-    modules = AppModule::CreateAll();
+    modules = AppModule::CreateRunning();
     for (const std::unique_ptr<AppModule>& module : modules)
         module->Start(*this);
-    if (!modules.empty())
-        qInfo() << "[AppInstance] Modules:" << AppModule::GetNames().join(QStringLiteral(", "));
+
+    QStringList states;
+    for (const AppModule::Info& info : AppModule::GetInfos())
+        states.append(AppModule::IsRunning(info.id) ? info.id : info.id + QStringLiteral(" (off)"));
+    if (!states.isEmpty())
+        qInfo() << "[AppInstance] Modules:" << states.join(QStringLiteral(", "));
 }

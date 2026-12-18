@@ -264,6 +264,18 @@ namespace
                 c.Rect(14, 10, 7, 10);
                 c.Dot(17.5, 17.5, 0.9);
             }},
+            {QStringLiteral("plugin"), [](Canvas& c) {
+                c.Line({{9, 3}, {9, 8}});
+                c.Line({{15, 3}, {15, 8}});
+                QPainterPath body;
+                body.moveTo(6, 8);
+                body.lineTo(18, 8);
+                body.lineTo(18, 11);
+                Canvas::AddArc(body, 12, 11, 6, 0, Pi);
+                body.closeSubpath();
+                c.Stroke(body);
+                c.Line({{12, 17}, {12, 21}});
+            }},
             {QStringLiteral("sync"), [](Canvas& c) {
                 c.Arc(12, 12, 6.75, -Pi * 0.892, -Pi * 0.25);
                 c.Line({{16.77, 7.23}, {20.25, 10.5}});

@@ -6,12 +6,15 @@ import QtQuick.Layouts
 import SoundLink 1.0
 
 // Shows the category from Navigation.settingsCategory; tabs and sidebar items both go through Navigation.
+// Plugins have a list of their own (PluginsPanel) instead of sections, however many there are.
 Item {
     id: root
 
+    readonly property bool pluginsOpen: Navigation.settingsCategory === "plugins"
+
     // Navigation keeps this with the location while the screen is gone; see WindowsMainWindow.
     function saveState() {
-        return { scroll: list.contentY - list.originY };
+        return pluginsLoader.item ? pluginsLoader.item.saveState() : { scroll: list.contentY - list.originY };
     }
 
     Component.onCompleted: {
@@ -28,11 +31,15 @@ Item {
         if (key.length === 0)
             return;
 
-        // A setting search points at must be visible.
-        SettingsModel.setSectionCollapsed(SettingsModel.sectionOf(key), false);
-        const row = filter.rowOf(key);
-        if (row >= 0)
-            list.positionViewAtIndex(row, ListView.Contain);
+        if (pluginsLoader.item) {
+            pluginsLoader.item.pointAt(key);
+        } else {
+            // A setting search points at must be visible.
+            SettingsModel.setSectionCollapsed(SettingsModel.sectionOf(key), false);
+            const row = filter.rowOf(key);
+            if (row >= 0)
+                list.positionViewAtIndex(row, ListView.Contain);
+        }
         root.flashedKey = key;
         flashTimer.restart();
     }
@@ -60,10 +67,12 @@ Item {
             Layout.fillWidth: true
             title: "Settings"
             subtitle: SettingsModel.categoryTitle(Navigation.settingsCategory)
+                      + (root.pluginsOpen ? " · " + PluginsViewModel.enabledCount + " of " + PluginsViewModel.count + " on" : "")
         }
 
-        Row {
+        Flow {
             spacing: 4
+            Layout.fillWidth: true
             Layout.topMargin: 4
 
             Repeater {
@@ -73,6 +82,7 @@ Item {
                     required property var modelData
 
                     text: modelData.title
+                    badge: modelData.id === "plugins" ? PluginsViewModel.count : 0
                     selected: Navigation.settingsCategory === modelData.id
                     onClicked: Navigation.openSettings(modelData.id)
                 }
@@ -85,6 +95,7 @@ Item {
             Layout.fillHeight: true
             Layout.maximumWidth: 900
             Layout.topMargin: 8
+            visible: !root.pluginsOpen
             clip: true
             boundsBehavior: Flickable.StopAtBounds
             ScrollBar.vertical: AppScrollBar {}
@@ -146,26 +157,29 @@ Item {
             }
 
             delegate: SettingRow {
-                id: settingRow
                 required property string section
                 readonly property bool collapsed: SettingsModel.collapsedSections.includes(section)
 
                 width: list.width - 12
                 height: collapsed ? 0 : implicitHeight
                 visible: !collapsed
-
-                Rectangle {
-                    z: -1
-                    anchors.fill: parent
-                    anchors.leftMargin: -12
-                    anchors.rightMargin: -12
-                    radius: Theme.metrics.radiusMd
-                    color: Theme.palette.selectedOverlay
-                    opacity: root.flashedKey === settingRow.key ? 1 : 0
-
-                    Behavior on opacity { NumberAnimation { duration: Theme.motion.durationSlow } }
-                }
+                flashed: root.flashedKey === key
             }
+        }
+
+        Loader {
+            id: pluginsLoader
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            visible: root.pluginsOpen
+            active: root.pluginsOpen
+            sourceComponent: PluginsPanel { flashedKey: root.flashedKey }
+        }
+
+        RestartBar {
+            Layout.fillWidth: true
+            Layout.maximumWidth: 900
+            Layout.bottomMargin: 16
         }
     }
 }

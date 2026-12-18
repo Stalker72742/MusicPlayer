@@ -221,6 +221,8 @@ namespace
         suggestion.kind = Suggestion::Setting;
         suggestion.title = info.title;
         suggestion.subtitle = QStringLiteral("Settings › ") + (category ? category->title : info.category);
+        if (info.category == PluginsCategory && SettingName(info.key).contains('.'))
+            suggestion.subtitle += QStringLiteral(" › ") + GetSettingsSectionTitle(info.key.section('.', 0, 1));
         suggestion.icon = category ? category->icon : QStringLiteral("settings");
         suggestion.tag = QStringLiteral("s:%1;%2").arg(info.category, SettingName(info.key));
         suggestion.completion = suggestion.tag;

@@ -52,6 +52,14 @@ public:
     /// @brief The tray icon; nullptr before init().
     TrayIcon* getTrayIcon() const { return trayIcon; }
 
+    /// @brief Whether restart() asked for the quit in progress; main() then calls relaunch().
+    bool isRestartRequested() const { return bRestartRequested; }
+
+    /// @brief Starts the app again with the same arguments, with its window shown even if it starts minimized.
+    ///
+    /// For the very end of main(): the subsystems have saved everything and let go of their ports by then.
+    static void relaunch();
+
 public slots:
     /// @brief Shows, restores and activates the main window.
     void showMainWindow();
@@ -59,6 +67,8 @@ public slots:
     void hideMainWindow();
     /// @brief Shows the main window if it is hidden, hides it otherwise.
     void toggleMainWindow();
+    /// @brief Quits the app and starts it again, e.g. to apply turned on or off modules.
+    void restart();
 
 private:
     bool createMainWindow();
@@ -75,6 +85,7 @@ private:
     SystemMediaControls* mediaControls = nullptr;
     QAppUpdater::AppControlServer* controlServer = nullptr;
     std::vector<std::unique_ptr<AppModule>> modules;
+    bool bRestartRequested = false;
 
     static AppInstance* instance;
 };

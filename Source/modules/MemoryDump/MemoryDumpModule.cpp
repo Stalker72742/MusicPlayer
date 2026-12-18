@@ -9,6 +9,7 @@
 #include <QShortcut>
 #include <QUrl>
 
+#include "AppConfigs.h"
 #include "AppInstance.h"
 #include "AppModule.h"
 #include "MemoryDump.h"
@@ -16,6 +17,8 @@
 
 namespace
 {
+    constexpr double DefaultKeptReports = 50;
+
     class MemoryDumpModule final : public AppModule
     {
     public:
@@ -35,7 +38,8 @@ namespace
     private:
         static void Dump(TrayIcon* tray)
         {
-            const QString path = MemoryDump::Write();
+            const QString key = AppModule::GetSettingKey(QStringLiteral("memoryDump"), QStringLiteral("keepReports"));
+            const QString path = MemoryDump::Write({}, qRound(AppConfigs::GetDouble(key, DefaultKeptReports)));
             qInfo() << "[MemoryDump] Written:" << path;
 
             if (!tray)
@@ -50,4 +54,19 @@ namespace
     };
 }
 
-SOUNDLINK_REGISTER_MODULE(MemoryDumpModule)
+SOUNDLINK_REGISTER_MODULE(MemoryDumpModule,
+    .id = "memoryDump",
+    .title = "Memory dump",
+    .description = "Writes a report of what the app holds in memory, for hunting leaks. Tray menu › Dump memory, or Ctrl+Shift+M",
+    .settings = []
+    {
+        return QList<ModuleSetting>{
+            {.name = QStringLiteral("keepReports"),
+                .title = QStringLiteral("Reports to keep"),
+                .description = QStringLiteral("Older ones are deleted when a new report is written"),
+                .defaultValue = DefaultKeptReports,
+                .minimum = 10,
+                .maximum = 200,
+                .step = 10},
+        };
+    })

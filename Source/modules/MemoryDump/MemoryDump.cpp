@@ -48,7 +48,6 @@
 
 namespace
 {
-    constexpr int MaxReports = 50;
     constexpr int MaxHeaps = 64;
     constexpr int TopModules = 25;
     constexpr int TopMappedFiles = 15;
@@ -721,10 +720,10 @@ namespace
         return QStringLiteral("%1 h %2 min %3 s").arg(seconds / 3600).arg(seconds / 60 % 60).arg(seconds % 60);
     }
 
-    void RemoveOldReports(QDir& directory)
+    void RemoveOldReports(QDir& directory, int maxReports)
     {
         const QStringList reports = directory.entryList({QStringLiteral("memory-*.txt")}, QDir::Files, QDir::Name | QDir::Reversed);
-        for (qsizetype i = MaxReports; i < reports.size(); ++i)
+        for (qsizetype i = maxReports; i < reports.size(); ++i)
             directory.remove(reports[i]);
     }
 }
@@ -734,7 +733,7 @@ QString MemoryDump::GetDirectory()
     return QStandardPaths::writableLocation(QStandardPaths::CacheLocation) + QStringLiteral("/memory-dumps");
 }
 
-QString MemoryDump::Write(const QString& reason)
+QString MemoryDump::Write(const QString& reason, int maxReports)
 {
     QElapsedTimer timer;
     timer.start();
@@ -798,6 +797,6 @@ QString MemoryDump::Write(const QString& reason)
     file.write(report.text.toUtf8());
     file.close();
 
-    RemoveOldReports(directory);
+    RemoveOldReports(directory, maxReports);
     return path;
 }

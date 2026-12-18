@@ -91,7 +91,7 @@ public:
         QString title;
         QString description;
     };
-    /// @brief Every setting, for search.
+    /// @brief Every setting, for search. Plugins come as entries of their own (key `plugins.<id>`), before all their settings.
     QList<SettingInfo> GetSettingInfos() const;
 
     /// @brief Title of a category by id.
@@ -166,22 +166,28 @@ class SettingsCategoryFilter : public QSortFilterProxyModel
     QML_ELEMENT
 
     Q_PROPERTY(QString category READ GetCategory WRITE SetCategory NOTIFY categoryChanged)
+    /// @brief Only this section of the category; empty for all of them.
+    Q_PROPERTY(QString section READ GetSection WRITE SetSection NOTIFY sectionChanged)
 
 public:
     explicit SettingsCategoryFilter(QObject* parent = nullptr);
 
     QString GetCategory() const { return category; }
     void SetCategory(const QString& value);
+    QString GetSection() const { return section; }
+    void SetSection(const QString& value);
 
     /// @brief Row of the setting in this filtered list, -1 if it is not here.
     Q_INVOKABLE int rowOf(const QString& key) const;
 
 signals:
     void categoryChanged();
+    void sectionChanged();
 
 protected:
     bool filterAcceptsRow(int sourceRow, const QModelIndex& sourceParent) const override;
 
 private:
     QString category;
+    QString section;
 };

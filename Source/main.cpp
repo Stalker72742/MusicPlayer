@@ -14,9 +14,18 @@ int main(int argc, char* argv[])
 
     QAppUpdater::InstallLayout::removeLeftovers(QAppUpdater::InstallLayout::rootDir());
 
-    AppInstance appInstance;
-    if (!appInstance.init())
-        return -1;
+    int exitCode = 0;
+    bool bRestart = false;
+    {
+        AppInstance appInstance;
+        if (!appInstance.init())
+            return -1;
 
-    return QApplication::exec();
+        exitCode = QApplication::exec();
+        bRestart = appInstance.isRestartRequested();
+    }
+
+    if (bRestart)
+        AppInstance::relaunch();
+    return exitCode;
 }

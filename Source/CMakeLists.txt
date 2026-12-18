@@ -265,6 +265,7 @@ qt_add_qml_module(SoundLink
         ${QML_DIR}/Screens/QueueScreen.qml
         ${QML_DIR}/Sections/ArtistOverview.qml
         ${QML_DIR}/Sections/QueueBuilderPanel.qml
+        ${QML_DIR}/Sections/PluginsPanel.qml
         ${QML_DIR}/Components/Chip.qml
         ${QML_DIR}/Components/CheckMark.qml
         ${QML_DIR}/Components/QueueRow.qml
@@ -316,6 +317,7 @@ qt_add_qml_module(SoundLink
         ${QML_DIR}/Components/ToggleSwitch.qml
         ${QML_DIR}/Components/SettingRow.qml
         ${QML_DIR}/Components/SyncPanel.qml
+        ${QML_DIR}/Components/RestartBar.qml
         ${QML_DIR}/Components/SyncSettingControl.qml
         SOURCES
         ui/windowsUI/ViewModels/IconImageProvider.h
@@ -325,6 +327,8 @@ qt_add_qml_module(SoundLink
         ui/windowsUI/ViewModels/SettingsCategories.h
         ui/windowsUI/ViewModels/SettingsModel.h
         ui/windowsUI/ViewModels/SettingsModel.cpp
+        ui/windowsUI/ViewModels/PluginsViewModel.h
+        ui/windowsUI/ViewModels/PluginsViewModel.cpp
         ui/windowsUI/ViewModels/TrackListModel.h
         ui/windowsUI/ViewModels/TrackListModel.cpp
         ui/windowsUI/ViewModels/PlaylistListModel.h

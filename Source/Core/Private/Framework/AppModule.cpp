@@ -4,14 +4,20 @@
 
 #include "AppModule.h"
 
+#include <QDebug>
+#include <QSet>
+
+#include <QTomlUtils/QTomlUtils.h>
+
 #include <algorithm>
-#include <utility>
+
+#include "AppConfigs.h"
 
 namespace
 {
     struct Entry
     {
-        QString name;
+        AppModule::Description description;
         AppModule::Factory factory;
     };
 
@@ -21,32 +27,95 @@ namespace
         return entries;
     }
 
-    std::vector<Entry> Sorted()
+    QSet<QString>& Running()
     {
-        std::vector<Entry> entries = Registry();
-        std::ranges::sort(entries, {}, &Entry::name);
-        return entries;
+        static QSet<QString> ids;
+        return ids;
+    }
+
+    QString EnabledKey(const QString& id)
+    {
+        return AppModule::GetSettingKey(id, QStringLiteral("enabled"));
+    }
+
+    void SetDefault(const QString& key, const QVariant& value)
+    {
+        switch (value.typeId())
+        {
+            case QMetaType::Bool:    QTomlUtils::SetDefaultValue(AppConfigs::Settings, key, value.toBool()); break;
+            case QMetaType::Double:  QTomlUtils::SetDefaultValue(AppConfigs::Settings, key, value.toDouble()); break;
+            case QMetaType::QString: QTomlUtils::SetDefaultValue(AppConfigs::Settings, key, value.toString()); break;
+            default: qCritical() << "[AppModule] The default of" << key << "must be bool, double or QString"; break;
+        }
     }
 }
 
-bool AppModule::Register(const char* name, Factory factory)
+bool AppModule::Register(const Description& description, Factory factory)
 {
-    Registry().push_back({QString::fromLatin1(name), factory});
+    Registry().push_back({description, factory});
     return true;
 }
 
-std::vector<std::unique_ptr<AppModule>> AppModule::CreateAll()
+const QList<AppModule::Info>& AppModule::GetInfos()
+{
+    static const QList<Info> infos = []
+    {
+        QList<Info> result;
+        for (const Entry& entry : Registry())
+        {
+            const Description& description = entry.description;
+            result.append({QString::fromLatin1(description.id), QString::fromUtf8(description.title),
+                QString::fromUtf8(description.description), QString::fromLatin1(description.icon),
+                description.settings ? description.settings() : QList<ModuleSetting>{}});
+        }
+        std::ranges::sort(result, [](const Info& a, const Info& b) { return a.title.compare(b.title, Qt::CaseInsensitive) < 0; });
+        return result;
+    }();
+    return infos;
+}
+
+void AppModule::RegisterConfigs()
+{
+    for (const Info& info : GetInfos())
+    {
+        SetDefault(EnabledKey(info.id), true);
+        for (const ModuleSetting& setting : info.settings)
+            SetDefault(GetSettingKey(info.id, setting.name), setting.defaultValue);
+
+        if (IsEnabled(info.id))
+            Running().insert(info.id);
+    }
+}
+
+std::vector<std::unique_ptr<AppModule>> AppModule::CreateRunning()
 {
     std::vector<std::unique_ptr<AppModule>> modules;
-    for (const Entry& entry : Sorted())
-        modules.push_back(entry.factory());
+    for (const Info& info : GetInfos())
+    {
+        if (!IsRunning(info.id))
+            continue;
+        const auto entry = std::ranges::find_if(Registry(), [&info](const Entry& each) { return info.id == QLatin1String(each.description.id); });
+        modules.push_back(entry->factory());
+    }
     return modules;
 }
 
-QStringList AppModule::GetNames()
+bool AppModule::IsRunning(const QString& id)
 {
-    QStringList names;
-    for (const Entry& entry : Sorted())
-        names.append(entry.name);
-    return names;
+    return Running().contains(id);
+}
+
+bool AppModule::IsEnabled(const QString& id)
+{
+    return AppConfigs::GetBool(EnabledKey(id), true);
+}
+
+void AppModule::SetEnabled(const QString& id, bool bEnabled)
+{
+    QTomlUtils::SetPropertyValue(AppConfigs::Settings, EnabledKey(id), bEnabled);
+}
+
+QString AppModule::GetSettingKey(const QString& id, const QString& name)
+{
+    return QStringLiteral("plugins.%1.%2").arg(id, name);
 }
