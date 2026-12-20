@@ -43,6 +43,9 @@ public:
     /// @brief The queue put together while the current one plays.
     TrackQueue& GetDraft() { return draft; }
 
+    /// @brief Where the playing track came from: a playlist, an album...; nullptr if it was added by hand.
+    const QueueSource* GetPlayingSource() const;
+
     /// @brief Replaces the current queue with a list and plays `tracks[index]`.
     ///
     /// With shuffle on, the chosen track plays first and the others follow in random order.

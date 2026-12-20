@@ -79,6 +79,10 @@ public:
     const QList<QueueSource>& GetSources() const { return sources; }
     /// @brief Id of the source a track came from; 0 for one added by hand.
     int GetSourceOf(TrackId track) const { return sourceOf.value(track); }
+    /// @brief Remembers the source of a track that has already left the queue, e.g. of the playing one after a restart.
+    void SetSourceOf(TrackId track, int sourceId);
+    /// @brief The source with this id, or nullptr.
+    const QueueSource* FindSource(int sourceId) const;
     bool Contains(TrackId track) const { return members.contains(track); }
     bool IsEmpty() const { return members.isEmpty(); }
 
@@ -158,7 +162,6 @@ signals:
     void settingsChanged();
 
 private:
-    const QueueSource* FindSource(int sourceId) const;
     bool IsExcluded(const Track& track) const;
     /// Whether the options let a track of a source in.
     bool IsWanted(TrackId id) const;

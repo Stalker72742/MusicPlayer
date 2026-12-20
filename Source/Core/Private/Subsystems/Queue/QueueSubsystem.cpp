@@ -101,6 +101,11 @@ void QueueSubsystem::Deinitialize()
         Save();
 }
 
+const QueueSource* QueueSubsystem::GetPlayingSource() const
+{
+    return current.FindSource(current.GetSourceOf(PlayerSubsystem::Get().GetCurrentTrack()));
+}
+
 void QueueSubsystem::Play(const QList<TrackId>& tracks, int index, const QueueSource& source)
 {
     if (index < 0 || index >= tracks.size())
@@ -431,7 +436,10 @@ void QueueSubsystem::Load()
     const TrackId playing = mapId(TrackId{static_cast<quint32>(root["playing"].toInteger())});
     QList<TrackId> list = current.GetAll();
     if (playing.IsValid())
+    {
+        current.SetSourceOf(playing, root["playingSource"].toInt());
         list.prepend(playing);
+    }
     plainOrder = list;
     PlayerSubsystem::Get().CueQueue(list, 0);
     PullFromPlayer();
@@ -458,7 +466,8 @@ void QueueSubsystem::Save()
         recipeArray.append(recipe.definition);
 
     const QJsonObject root{{"version", StoreVersion}, {"playing", static_cast<qint64>(playing.value)},
-        {"current", current.ToJson()}, {"draft", draft.ToJson()}, {"recipes", recipeArray}, {"streams", streams}};
+        {"playingSource", current.GetSourceOf(playing)}, {"current", current.ToJson()}, {"draft", draft.ToJson()},
+        {"recipes", recipeArray}, {"streams", streams}};
 
     const QString path = GetStorePath();
     QDir().mkpath(QFileInfo(path).absolutePath());

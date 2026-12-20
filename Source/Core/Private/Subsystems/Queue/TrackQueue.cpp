@@ -231,6 +231,12 @@ const QueueSource* TrackQueue::FindSource(int sourceId) const
     return found == sources.cend() ? nullptr : &*found;
 }
 
+void TrackQueue::SetSourceOf(TrackId track, int sourceId)
+{
+    if (FindSource(sourceId))
+        sourceOf[track] = sourceId;
+}
+
 bool TrackQueue::IsExcluded(const Track& track) const
 {
     return std::any_of(sources.cbegin(), sources.cend(),
