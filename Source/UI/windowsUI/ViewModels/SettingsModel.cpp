@@ -8,7 +8,6 @@
 #include "AppConfigs.h"
 #include "AppModule.h"
 #include "Catalog/ArtworkSubsystem.h"
-#include "Discord/DiscordSubsystem.h"
 #include "Library/LibrarySubsystem.h"
 #include "Player/AudioDevices.h"
 #include "Player/PlayerSubsystem.h"
@@ -147,19 +146,6 @@ SettingsModel::SettingsModel()
         return Setting{key, section, title, description, type, QVariant(), QVariant()};
     };
 
-    Setting discord = toggle(AppConfigs::SettingsKeys::DiscordPresence, QStringLiteral("general.app"),
-        QStringLiteral("Discord status"), QStringLiteral("Show what you are listening to on your Discord profile"));
-    const auto writeDiscord = discord.write;
-    discord.write = [writeDiscord](const QVariant& value) {
-        writeDiscord(value);
-        DiscordSubsystem::Get().ApplySetting();
-    };
-    const auto resetDiscord = discord.reset;
-    discord.reset = [resetDiscord] {
-        resetDiscord();
-        DiscordSubsystem::Get().ApplySetting();
-    };
-
     auto applyNormalization = [](Setting setting) {
         const auto write = setting.write;
         setting.write = [write](const QVariant& value) {
@@ -197,8 +183,6 @@ SettingsModel::SettingsModel()
     folders.reset = [] { LibrarySubsystem::Get().ResetFolders(); };
 
     settings = {
-        discord,
-
         output,
         applyNormalization(toggle(AppConfigs::SettingsKeys::NormalizeVolume, QStringLiteral("general.playback"),
             QStringLiteral("Normalize volume"),

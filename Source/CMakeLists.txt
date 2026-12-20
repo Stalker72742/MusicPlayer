@@ -64,10 +64,6 @@ qt_add_executable(SoundLink
         core/private/subsystems/Library/LibraryStorage.h
         core/private/subsystems/Library/LibraryStorage.cpp
 
-        # Discord Rich Presence
-        core/public/subsystems/Discord/DiscordSubsystem.h
-        core/private/subsystems/Discord/DiscordSubsystem.cpp
-
         # Downloads
         core/public/subsystems/Downloads/DownloadSubsystem.h
         core/private/subsystems/Downloads/DownloadSubsystem.cpp
@@ -284,6 +280,17 @@ if(SOUNDLINK_MODULE_TRAY)
             ui/windowsUI/Resources/ApplicationIcon/tray_40.png
             ui/windowsUI/Resources/ApplicationIcon/tray_48.png
     )
+endif()
+
+option(SOUNDLINK_MODULE_DISCORD_PRESENCE "Discord Rich Presence" ON)
+if(SOUNDLINK_MODULE_DISCORD_PRESENCE)
+    soundlink_add_plugin(DiscordPresence
+            META modules/discordPresence/public/DiscordPresenceMeta.h
+            SOURCES
+            modules/discordPresence/public/discordPresenceModule.h
+            modules/discordPresence/private/discordPresenceModule.cpp
+    )
+    target_include_directories(DiscordPresence PRIVATE modules/discordPresence/public)
 endif()
 
 option(SOUNDLINK_MODULE_MEMORY_DUMP "Memory report for hunting leaks: menu command and Ctrl+Shift+M" ${SOUNDLINK_DEV_MODULES_DEFAULT})

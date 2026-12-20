@@ -36,7 +36,7 @@ cover art for local files.
 
 | Path | Contents |
 |---|---|
-| `source/` | CMake root: `main.cpp`, `core/` (framework and subsystems), `ui/` (QML module, view models), `modules/` (the plugins that come with the app: tray icon, memory dump) |
+| `source/` | CMake root: `main.cpp`, `core/` (framework and subsystems), `ui/` (QML module, view models), `modules/` (the plugins that come with the app: tray icon, Discord status, memory dump) |
 | `extension/` | The browser extension (MV3, one codebase for Chrome and Firefox) |
 | `third_party/QTomlUtils` | Submodule: TOML configs with default layers ([QTomlUtils](https://github.com/Stalker72742/QTomlUtils)) |
 | `third_party/QAppUpdater` | Submodule: updater, `bin/` layout and release packaging ([QAppUpdater](https://github.com/Stalker72742/QAppUpdater)) |

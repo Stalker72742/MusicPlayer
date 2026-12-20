@@ -18,7 +18,6 @@
 
 #include "AppConfigs.h"
 #include "AppModule.h"
-#include "Discord/DiscordSubsystem.h"
 #include "Downloads/DownloadSubsystem.h"
 #include "IconImageProvider.h"
 #include "Library/LibrarySubsystem.h"
@@ -93,8 +92,6 @@ bool AppInstance::init()
 
     createMediaControls();
     startModules();
-
-    DiscordSubsystem::Get().Start();
 
     YtDlpSubsystem::Get().StartAutoUpdate();
     DenoSubsystem::Get().EnsureInstalled();
