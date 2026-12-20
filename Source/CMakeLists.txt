@@ -36,6 +36,7 @@ qt_add_executable(SoundLink
         ui/windowsUI/Resources/ApplicationIcon/app.rc
 
         # Framework
+        core/public/framework/SoundLinkApi.h
         core/public/framework/AppInstance.h
         core/private/framework/AppInstance.cpp
         core/public/framework/SubsystemBase.h
@@ -45,6 +46,8 @@ qt_add_executable(SoundLink
         core/public/framework/SystemMediaControls.h
         core/private/framework/SystemMediaControls.cpp
         core/private/framework/SmtcInterfaces.h
+        core/public/framework/ModuleMeta.h
+        core/private/framework/ModuleMeta.cpp
         core/public/framework/AppModule.h
         core/private/framework/AppModule.cpp
 
@@ -152,12 +155,19 @@ qt_add_executable(SoundLink
 # No console window outside Debug builds; Debug keeps it for qDebug output.
 set_target_properties(SoundLink PROPERTIES WIN32_EXECUTABLE $<NOT:$<CONFIG:Debug>>)
 
-target_compile_definitions(SoundLink PRIVATE SOUNDLINK_VERSION="${PROJECT_VERSION}")
+target_compile_definitions(SoundLink PRIVATE SOUNDLINK_VERSION="${PROJECT_VERSION}" SOUNDLINK_BUILD)
 
-target_include_directories(SoundLink PRIVATE
+# The plugins link to the exe: they use its classes marked with SOUNDLINK_API (see SoundLinkApi.h).
+set_target_properties(SoundLink PROPERTIES ENABLE_EXPORTS ON)
+target_compile_definitions(SoundLink PUBLIC
+        SOUNDLINK_API_VERSION="${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}")
+
+target_include_directories(SoundLink
+        PUBLIC
         core/public/framework
         core/public/subsystems
         ui/windowsUI/ViewModels
+        PRIVATE
         core/private/subsystems/Sync/proto/generated
 )
 
@@ -199,8 +209,54 @@ if(PROTOC_EXECUTABLE AND QTPROTOBUFGEN_EXECUTABLE)
             VERBATIM)
 endif()
 
-# Optional modules (see AppModule): each option adds a module's sources, which register the module themselves;
-# the core does not know them. Developer tools are on by default everywhere but release builds
+# Plugins (see AppModule): each is a folder <build>/Mods/<name>, where the app looks for them, with two DLLs:
+# <name>.Meta.dll describes the plugin and may depend on nothing but the app and Qt Core, <name>.dll is the plugin.
+#
+#   soundlink_add_plugin(<name> META <header> SOURCES <file>...)
+#
+# The META header holds a class derived from ModuleMeta, named like the file; the code that exports it is generated.
+# The app does not know the plugins, and they link to its exe, so they are built after it: build the target "all",
+# not just SoundLink.
+set(SOUNDLINK_PLUGINS)
+set(SOUNDLINK_PLUGIN_TARGETS)
+function(soundlink_add_plugin name)
+    cmake_parse_arguments(PARSE_ARGV 1 arg "" "META" "SOURCES")
+    if(NOT arg_META OR NOT arg_SOURCES OR arg_UNPARSED_ARGUMENTS)
+        message(FATAL_ERROR "soundlink_add_plugin(<name> META <header> SOURCES <file>...)")
+    endif()
+    if(NOT name MATCHES "^[A-Za-z0-9]+$")
+        message(FATAL_ERROR "soundlink_add_plugin: the name must be letters and digits, got \"${name}\"")
+    endif()
+
+    get_filename_component(meta_class "${arg_META}" NAME_WE)
+    get_filename_component(meta_header "${arg_META}" ABSOLUTE)
+    set(meta_source "${CMAKE_CURRENT_BINARY_DIR}/plugin_meta/${meta_class}Plugin.cpp")
+    configure_file(core/private/framework/ModuleMetaPlugin.cpp.in "${meta_source}" @ONLY)
+
+    qt_add_plugin(${name}Meta MODULE)
+    target_sources(${name}Meta PRIVATE ${arg_META} "${meta_source}")
+    target_link_libraries(${name}Meta PRIVATE SoundLink Qt6::Core)
+    set_target_properties(${name}Meta PROPERTIES OUTPUT_NAME "${name}.Meta")
+
+    qt_add_plugin(${name} MODULE)
+    target_sources(${name} PRIVATE ${arg_META} ${arg_SOURCES})
+    target_link_libraries(${name} PRIVATE
+            SoundLink
+            Qt6::Core
+            Qt6::Gui
+            Qt6::Widgets
+            Qt6::Network
+            Qt6::Qml
+            Qt6::Quick
+    )
+
+    set_target_properties(${name} ${name}Meta PROPERTIES
+            LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/Mods/${name}")
+    set(SOUNDLINK_PLUGINS ${SOUNDLINK_PLUGINS} ${name} PARENT_SCOPE)
+    set(SOUNDLINK_PLUGIN_TARGETS ${SOUNDLINK_PLUGIN_TARGETS} ${name} ${name}Meta PARENT_SCOPE)
+endfunction()
+
+# Which plugins are built and go into the release. Developer tools are on by default everywhere but release builds
 # (Release, RelWithDebInfo, MinSizeRel), the rest everywhere; -D<option>=ON/OFF overrides it.
 if(NOT CMAKE_BUILD_TYPE MATCHES "^(Release|RelWithDebInfo|MinSizeRel)$")
     set(SOUNDLINK_DEV_MODULES_DEFAULT ON)
@@ -210,16 +266,18 @@ endif()
 
 option(SOUNDLINK_MODULE_TRAY "Tray icon: closing to it, starting in it, notifications" ON)
 if(SOUNDLINK_MODULE_TRAY)
-    target_sources(SoundLink PRIVATE
+    soundlink_add_plugin(Tray
+            META modules/Tray/TrayMeta.h
+            SOURCES
             modules/Tray/TrayIcon.h
             modules/Tray/TrayIcon.cpp
             modules/Tray/TrayModule.cpp
     )
-    # tray_16.png is in "icons": the window icon uses it too.
-    qt_add_resources(SoundLink "tray_icons"
-            PREFIX "/icons"
-            BASE ui/windowsUI/Resources
+    qt_add_resources(Tray "tray_icons"
+            PREFIX "/tray"
+            BASE ui/windowsUI/Resources/ApplicationIcon
             FILES
+            ui/windowsUI/Resources/ApplicationIcon/tray_16.png
             ui/windowsUI/Resources/ApplicationIcon/tray_20.png
             ui/windowsUI/Resources/ApplicationIcon/tray_24.png
             ui/windowsUI/Resources/ApplicationIcon/tray_32.png
@@ -230,18 +288,19 @@ endif()
 
 option(SOUNDLINK_MODULE_MEMORY_DUMP "Memory report for hunting leaks: menu command and Ctrl+Shift+M" ${SOUNDLINK_DEV_MODULES_DEFAULT})
 if(SOUNDLINK_MODULE_MEMORY_DUMP)
-    target_sources(SoundLink PRIVATE
+    soundlink_add_plugin(MemoryDump
+            META modules/MemoryDump/MemoryDumpMeta.h
+            SOURCES
             modules/MemoryDump/MemoryDump.h
             modules/MemoryDump/MemoryDump.cpp
             modules/MemoryDump/MemoryDumpModule.cpp
     )
-    target_include_directories(SoundLink PRIVATE modules/MemoryDump)
-    target_link_libraries(SoundLink PRIVATE Qt6::QmlPrivate)
+    target_link_libraries(MemoryDump PRIVATE Qt6::QmlPrivate)
     if(WIN32)
-        target_link_libraries(SoundLink PRIVATE psapi)
+        target_link_libraries(MemoryDump PRIVATE psapi)
     endif()
 endif()
-message(STATUS "SoundLink modules: tray = ${SOUNDLINK_MODULE_TRAY}, memory dump = ${SOUNDLINK_MODULE_MEMORY_DUMP}")
+message(STATUS "SoundLink plugins: ${SOUNDLINK_PLUGINS}")
 
 # FFmpeg: built from source by tools/build-ffmpeg.sh (LGPL, audio only), used for playback, tags and by yt-dlp.
 set(FFMPEG_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../third_party/ffmpeg")
@@ -423,6 +482,7 @@ qau_setup(SoundLink
         DESCRIPTION "SoundLink music player"
         PROTECTED_PATHS Saved
         RUNTIME_FILES ${FFMPEG_RUNTIME}
+        PLUGINS ${SOUNDLINK_PLUGIN_TARGETS}
         QML_DIR "${CMAKE_CURRENT_SOURCE_DIR}/${QML_DIR}"
         DIST_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../dist"
         PACKAGE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../packages"

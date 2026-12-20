@@ -15,25 +15,45 @@
 #include "SettingsCategories.h"
 #include "Sync/SyncSubsystem.h"
 
+#include <cmath>
+#include <optional>
+
+namespace
+{
+    SettingsModel::Type TypeOf(const ModuleSetting& setting)
+    {
+        switch (setting.defaultValue.typeId())
+        {
+            case QMetaType::Bool:   return SettingsModel::Toggle;
+            case QMetaType::Int:    return SettingsModel::Number;
+            case QMetaType::Double: return SettingsModel::Slider;
+            default:                return setting.bFolder ? SettingsModel::Folder : SettingsModel::Text;
+        }
+    }
+}
+
 SettingsModel::SettingsModel()
 {
     auto bind = [this](Setting& setting) {
         const QString key = setting.key;
-        const QMetaType type = setting.defaultValue.metaType();
-        setting.read = [key, type] {
-            if (type == QMetaType::fromType<bool>())
-                return QVariant(AppConfigs::GetBool(key));
-            if (type == QMetaType::fromType<double>())
-                return QVariant(AppConfigs::GetDouble(key));
-            return QVariant(AppConfigs::GetString(key));
+        const QVariant fallback = setting.defaultValue;
+        setting.read = [key, fallback] {
+            switch (fallback.typeId())
+            {
+                case QMetaType::Bool:   return QVariant(AppConfigs::GetBool(key, fallback.toBool()));
+                case QMetaType::Int:    return QVariant(AppConfigs::GetInt(key, fallback.toInt()));
+                case QMetaType::Double: return QVariant(AppConfigs::GetDouble(key, fallback.toDouble()));
+                default:                return QVariant(AppConfigs::GetString(key, fallback.toString()));
+            }
         };
-        setting.write = [this, key, type](const QVariant& value) {
-            if (type == QMetaType::fromType<bool>())
-                QTomlUtils::SetPropertyValue(AppConfigs::Settings, key, value.toBool());
-            else if (type == QMetaType::fromType<double>())
-                QTomlUtils::SetPropertyValue(AppConfigs::Settings, key, value.toDouble());
-            else
-                QTomlUtils::SetPropertyValue(AppConfigs::Settings, key, value.toString());
+        setting.write = [this, key](const QVariant& value) {
+            switch (value.typeId())
+            {
+                case QMetaType::Bool:   QTomlUtils::SetPropertyValue(AppConfigs::Settings, key, value.toBool()); break;
+                case QMetaType::Int:    QTomlUtils::SetPropertyValue(AppConfigs::Settings, key, value.toInt()); break;
+                case QMetaType::Double: QTomlUtils::SetPropertyValue(AppConfigs::Settings, key, value.toDouble()); break;
+                default:                QTomlUtils::SetPropertyValue(AppConfigs::Settings, key, value.toString()); break;
+            }
             NotifyValueChanged(FindRow(key));
         };
         setting.isModified = [key] { return QTomlUtils::IsOverridden(AppConfigs::Settings, key); };
@@ -58,11 +78,14 @@ SettingsModel::SettingsModel()
         Setting setting{key, section, title, description, Choice, titles.first(), titles.first()};
         setting.options = titles;
         setting.read = [key, choices] {
-            const QString id = QTomlUtils::FindPropertyValue<QString>(AppConfigs::Settings, key).value_or(QString());
-            for (const auto& [choiceId, choiceTitle] : choices)
+            for (const std::optional<QString>& id : {QTomlUtils::FindPropertyValue<QString>(AppConfigs::Settings, key),
+                     QTomlUtils::FindDefaultValue<QString>(AppConfigs::Settings, key)})
             {
-                if (choiceId == id)
-                    return QVariant(choiceTitle);
+                for (const auto& [choiceId, choiceTitle] : choices)
+                {
+                    if (id == choiceId)
+                        return QVariant(choiceTitle);
+                }
             }
             return QVariant(choices.first().second);
         };
@@ -266,14 +289,15 @@ SettingsModel::SettingsModel()
             const QString key = AppModule::GetSettingKey(info.id, declared.name);
             if (!declared.choices.isEmpty())
             {
-                settings.append(configChoice(key, section, declared.title, declared.description, declared.choices));
+                QList<std::pair<QString, QString>> choices;
+                for (const SettingChoice& choice : declared.choices)
+                    choices.append({choice.value, choice.title});
+                settings.append(configChoice(key, section, declared.title, declared.description, choices));
                 continue;
             }
 
-            const int valueType = declared.defaultValue.typeId();
-            Setting setting{key, section, declared.title, declared.description,
-                valueType == QMetaType::Bool ? Toggle : valueType == QMetaType::Double ? Slider : Folder,
-                declared.defaultValue, declared.defaultValue, declared.minimum, declared.maximum, declared.step, declared.unit};
+            Setting setting{key, section, declared.title, declared.description, TypeOf(declared), declared.defaultValue,
+                declared.defaultValue, declared.GetMinimum(), declared.GetMaximum(), declared.step, declared.unit};
             bind(setting);
             settings.append(setting);
         }
@@ -443,6 +467,14 @@ void SettingsModel::setValue(const QString& key, const QVariant& value)
     Setting& setting = settings[row];
 
     QVariant converted = value;
+    if (setting.type == Number)
+    {
+        bool bNumber = false;
+        const double number = value.toDouble(&bNumber);
+        if (!bNumber)
+            return;
+        converted = static_cast<int>(std::round(qBound(setting.minimum, number, setting.maximum)));
+    }
     if (!converted.convert(setting.defaultValue.metaType()) || converted == setting.GetValue())
         return;
 
@@ -460,6 +492,9 @@ void SettingsModel::resetToDefault(const QString& key)
 {
     const int row = FindRow(key);
     if (row < 0)
+        return;
+
+    if (settings[row].isModified && !settings[row].isModified())
         return;
 
     if (settings[row].reset)
@@ -503,6 +538,8 @@ void SettingsModel::NotifyValueChanged(int row)
 
     const QModelIndex changed = index(row);
     emit dataChanged(changed, changed, {ValueRole, ModifiedRole});
+
+    AppModule::NotifySettingChanged(settings.at(row).key);
 }
 
 SettingsCategoryFilter::SettingsCategoryFilter(QObject* parent)

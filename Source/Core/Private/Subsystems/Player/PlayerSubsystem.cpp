@@ -88,6 +88,8 @@ namespace
     }
 }
 
+SOUNDLINK_DEFINE_SUBSYSTEM(PlayerSubsystem)
+
 PlayerSubsystem::PlayerSubsystem()
     : player(new FfmpegBackend(this))
     , devices(new AudioDevices(this))

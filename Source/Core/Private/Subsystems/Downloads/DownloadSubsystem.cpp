@@ -84,6 +84,8 @@ namespace
     }
 }
 
+SOUNDLINK_DEFINE_SUBSYSTEM(DownloadSubsystem)
+
 DownloadSubsystem::DownloadSubsystem()
 {
     saveTimer.setSingleShot(true);

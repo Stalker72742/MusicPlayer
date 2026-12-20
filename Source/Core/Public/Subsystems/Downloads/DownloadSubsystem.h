@@ -27,7 +27,7 @@
 ///
 /// yt-dlp writes into `<AppLocalData>/downloads-tmp` first, so cancelled and failed runs leave nothing behind
 /// in the music folders. Queued jobs survive a restart (`<AppLocalData>/downloads.json`).
-class DownloadSubsystem : public Subsystem<DownloadSubsystem>
+class SOUNDLINK_API DownloadSubsystem : public Subsystem<DownloadSubsystem>
 {
     Q_OBJECT
     friend class Subsystem<DownloadSubsystem>;
@@ -129,3 +129,5 @@ private:
     QTimer saveTimer;
     bool bInitialized = false;
 };
+
+SOUNDLINK_DECLARE_SUBSYSTEM(DownloadSubsystem)

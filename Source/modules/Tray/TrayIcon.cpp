@@ -1,8 +1,6 @@
 #include "TrayIcon.h"
 
-#include <QAction>
 #include <QCoreApplication>
-#include <QCursor>
 #include <QIcon>
 #include <QMenu>
 
@@ -17,7 +15,7 @@ TrayIcon::TrayIcon(QObject* parent)
 {
     QIcon icon;
     for (int size : {16, 20, 24, 32, 40, 48})
-        icon.addFile(QStringLiteral(":/icons/ApplicationIcon/tray_%1.png").arg(size), QSize(size, size));
+        icon.addFile(QStringLiteral(":/tray/tray_%1.png").arg(size), QSize(size, size));
     trayIcon->setIcon(icon);
     trayIcon->setToolTip(QCoreApplication::applicationName());
 

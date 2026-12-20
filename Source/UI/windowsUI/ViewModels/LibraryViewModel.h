@@ -6,13 +6,14 @@
 #include <QtQml/qqmlregistration.h>
 
 #include "Library/Track.h"
+#include "SoundLinkApi.h"
 #include "TrackListModel.h"
 
 class QJSEngine;
 class QQmlEngine;
 
 /// @brief Library data for the UI, built from LibrarySubsystem. QML singleton.
-class LibraryViewModel : public QObject
+class SOUNDLINK_API LibraryViewModel : public QObject
 {
     Q_OBJECT
     QML_ELEMENT

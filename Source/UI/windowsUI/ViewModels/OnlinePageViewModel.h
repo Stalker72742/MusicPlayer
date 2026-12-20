@@ -9,6 +9,7 @@
 #include <QtQml/qqmlregistration.h>
 
 #include "Library/Track.h"
+#include "SoundLinkApi.h"
 #include "TrackListModel.h"
 
 class QJSEngine;
@@ -19,7 +20,7 @@ struct OnlineEntry;
 ///
 /// Follows Navigation::onlineUrl, so the back history works; going back loads the page again.
 /// The tracks are transient until saved, added to a playlist or downloaded.
-class OnlinePageViewModel : public QObject
+class SOUNDLINK_API OnlinePageViewModel : public QObject
 {
     Q_OBJECT
     QML_ELEMENT

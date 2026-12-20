@@ -12,6 +12,8 @@
 #include <memory>
 #include <vector>
 
+#include "SoundLinkApi.h"
+
 class AppModule;
 class QAction;
 class QQmlApplicationEngine;
@@ -19,12 +21,12 @@ namespace QAppUpdater { class AppControlServer; }
 class QQuickWindow;
 class SystemMediaControls;
 
-/// @brief Owns the UI: the QML engine with the main window, the OS media controls and the modules built into this
-/// app (see AppModule).
+/// @brief Owns the UI: the QML engine with the main window, the OS media controls and the plugins (see
+/// AppModule).
 ///
 /// Subsystems are independent singletons and are not owned here. Create one instance on the stack
 /// in main() after QApplication.
-class AppInstance : public QObject
+class SOUNDLINK_API AppInstance : public QObject
 {
     Q_OBJECT
 

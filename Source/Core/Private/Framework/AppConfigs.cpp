@@ -33,6 +33,11 @@ bool AppConfigs::GetBool(const QString& key, bool fallback)
     return QTomlUtils::FindPropertyValue<bool>(Settings, key).value_or(fallback);
 }
 
+int AppConfigs::GetInt(const QString& key, int fallback)
+{
+    return QTomlUtils::FindPropertyValue<int>(Settings, key).value_or(fallback);
+}
+
 double AppConfigs::GetDouble(const QString& key, double fallback)
 {
     return QTomlUtils::FindPropertyValue<double>(Settings, key).value_or(fallback);

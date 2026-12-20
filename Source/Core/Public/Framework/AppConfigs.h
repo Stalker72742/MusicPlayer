@@ -6,6 +6,8 @@
 
 #include <QString>
 
+#include "SoundLinkApi.h"
+
 /// @brief Config ids and setting keys of the application, for use with QTomlUtils.
 namespace AppConfigs
 {
@@ -120,7 +122,7 @@ namespace AppConfigs
     }
 
     /// @brief Directory of the executable.
-    QString GetAppRoot();
+    SOUNDLINK_API QString GetAppRoot();
 
     /// @brief The profile named by the SOUNDLINK_PROFILE environment variable (1 to 16 letters and digits); empty
     /// without one or when the value is not a valid name.
@@ -130,20 +132,24 @@ namespace AppConfigs
     /// main() names the application "SoundLink-<profile>", data and cache in `%LOCALAPPDATA%/SoundLink-<profile>`.
     /// Its music folder defaults to `<app>/Music-<profile>` rather than the system Music folder, so instances don't
     /// share files.
-    QString GetProfile();
+    SOUNDLINK_API QString GetProfile();
 
     /// @brief Reads a bool from the Settings config.
     /// @param key A key from SettingsKeys.
     /// @param fallback Returned when the key is missing or holds another type.
-    bool GetBool(const QString& key, bool fallback = false);
+    SOUNDLINK_API bool GetBool(const QString& key, bool fallback = false);
+    /// @brief Reads a whole number from the Settings config.
+    /// @param key A key from SettingsKeys.
+    /// @param fallback Returned when the key is missing or holds another type.
+    SOUNDLINK_API int GetInt(const QString& key, int fallback = 0);
     /// @brief Reads a number from the Settings config.
     /// @param key A key from SettingsKeys.
     /// @param fallback Returned when the key is missing or holds another type.
-    double GetDouble(const QString& key, double fallback = 0);
+    SOUNDLINK_API double GetDouble(const QString& key, double fallback = 0);
     /// @brief Reads a string from the Settings config.
     /// @param key A key from SettingsKeys.
     /// @param fallback Returned when the key is missing or holds another type.
-    QString GetString(const QString& key, const QString& fallback = {});
+    SOUNDLINK_API QString GetString(const QString& key, const QString& fallback = {});
 
     /// @brief Registers the application configs and the code defaults of every setting.
     ///

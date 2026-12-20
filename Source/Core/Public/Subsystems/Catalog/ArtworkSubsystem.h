@@ -32,7 +32,7 @@ class QNetworkReply;
 /// A missing picture is looked up on Deezer (public API, no key) when `library.fetchArtwork` is on: artist
 /// photos, album covers, genre pictures. The result is saved into the same folder as `.jpg`. A name Deezer
 /// does not know is not asked again for 30 days (`<cache>/artwork-lookups.json`); requests go one at a time.
-class ArtworkSubsystem : public Subsystem<ArtworkSubsystem>
+class SOUNDLINK_API ArtworkSubsystem : public Subsystem<ArtworkSubsystem>
 {
     Q_OBJECT
     friend class Subsystem<ArtworkSubsystem>;
@@ -117,3 +117,5 @@ private:
     bool bGenresLoaded = false;
     QTimer saveTimer;
 };
+
+SOUNDLINK_DECLARE_SUBSYSTEM(ArtworkSubsystem)

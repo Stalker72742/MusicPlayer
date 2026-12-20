@@ -56,7 +56,7 @@ struct Playlist
 ///
 /// They hold TrackIds, so a track keeps its playlists whatever happens to its audio source (e.g. an online
 /// track that got a local copy). Adding an online search result to a playlist saves it to the library.
-class PlaylistSubsystem : public Subsystem<PlaylistSubsystem>
+class SOUNDLINK_API PlaylistSubsystem : public Subsystem<PlaylistSubsystem>
 {
     Q_OBJECT
     friend class Subsystem<PlaylistSubsystem>;
@@ -141,3 +141,5 @@ private:
     QList<Playlist> playlists;
     QTimer saveTimer;
 };
+
+SOUNDLINK_DECLARE_SUBSYSTEM(PlaylistSubsystem)

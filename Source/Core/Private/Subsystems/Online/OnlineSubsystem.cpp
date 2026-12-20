@@ -28,6 +28,8 @@ namespace
     constexpr qint64 RestSec = 10 * 60;
 }
 
+SOUNDLINK_DEFINE_SUBSYSTEM(OnlineSubsystem)
+
 OnlineSubsystem::OnlineSubsystem()
 {
     ytDlp = new YtDlpBackend(this);

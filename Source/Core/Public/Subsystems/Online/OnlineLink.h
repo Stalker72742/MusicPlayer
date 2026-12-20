@@ -6,12 +6,14 @@
 
 #include <QString>
 
+#include "SoundLinkApi.h"
+
 /// @brief A YouTube link reduced to what it points at.
 ///
 /// Parse() drops everything else from the link (`list`, `index`, `pp`, `si`, `t`, `feature`...), so the same video
 /// always gives the same URL, which is the identity of an online track. Anything that is not recognised
 /// is not a link: its text never reaches yt-dlp.
-struct OnlineLink
+struct SOUNDLINK_API OnlineLink
 {
     /// @brief What the link points at.
     enum class Kind

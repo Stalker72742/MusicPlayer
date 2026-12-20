@@ -22,7 +22,7 @@
 ///
 /// Both queues and the recipes are kept in `<AppLocalData>/queue.json`; after a restart the last track is ready to
 /// play, from its start.
-class QueueSubsystem : public Subsystem<QueueSubsystem>
+class SOUNDLINK_API QueueSubsystem : public Subsystem<QueueSubsystem>
 {
     Q_OBJECT
     friend class Subsystem<QueueSubsystem>;
@@ -106,3 +106,5 @@ private:
     bool bInitialized = false;
     QTimer saveTimer;
 };
+
+SOUNDLINK_DECLARE_SUBSYSTEM(QueueSubsystem)

@@ -18,6 +18,10 @@ Rectangle {
         input.selectAll();
     }
 
+    function clearFocus() {
+        input.focus = false;
+    }
+
     implicitWidth: 200
     implicitHeight: 30
     radius: Theme.metrics.radiusMd

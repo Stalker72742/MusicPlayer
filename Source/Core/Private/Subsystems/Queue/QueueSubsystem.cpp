@@ -49,6 +49,8 @@ namespace
     }
 }
 
+SOUNDLINK_DEFINE_SUBSYSTEM(QueueSubsystem)
+
 QueueSubsystem::QueueSubsystem()
 {
     saveTimer.setSingleShot(true);

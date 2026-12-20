@@ -35,7 +35,7 @@ namespace soundlink::sync::v1
 /// What is replicated, how conflicts arise and how files are placed is SyncEngine's business
 /// (see core/private/subsystems/Sync/DESIGN.md); this subsystem owns the network around it.
 /// Turned on with AppConfigs::SettingsKeys::SyncEnabled.
-class SyncSubsystem : public Subsystem<SyncSubsystem>
+class SOUNDLINK_API SyncSubsystem : public Subsystem<SyncSubsystem>
 {
     Q_OBJECT
     friend class Subsystem<SyncSubsystem>;
@@ -327,3 +327,5 @@ private:
     QPointer<SyncSession> pairSession;
     QString pairTarget;
 };
+
+SOUNDLINK_DECLARE_SUBSYSTEM(SyncSubsystem)

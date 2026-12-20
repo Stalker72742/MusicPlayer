@@ -86,6 +86,8 @@ bool AppInstance::init()
     connect(controlServer, &QAppUpdater::AppControlServer::quitRequested, qApp, &QCoreApplication::quit,
         Qt::QueuedConnection);
 
+    modules = AppModule::CreateRunning();
+
     if (!createMainWindow())
         return false;
 
@@ -214,13 +216,17 @@ void AppInstance::createMediaControls()
 
 void AppInstance::startModules()
 {
-    modules = AppModule::CreateRunning();
     for (const std::unique_ptr<AppModule>& module : modules)
         module->Start(*this);
 
     QStringList states;
     for (const AppModule::Info& info : AppModule::GetInfos())
-        states.append(AppModule::IsRunning(info.id) ? info.id : info.id + QStringLiteral(" (off)"));
+    {
+        const QString state = !AppModule::IsRunning(info.id) ? QStringLiteral(" (off)")
+            : info.error.isEmpty()                           ? QString()
+                                                             : QStringLiteral(" (failed)");
+        states.append(info.id + state);
+    }
     if (!states.isEmpty())
         qInfo() << "[AppInstance] Modules:" << states.join(QStringLiteral(", "));
 }

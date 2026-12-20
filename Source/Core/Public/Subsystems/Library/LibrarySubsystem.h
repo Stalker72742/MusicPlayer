@@ -37,7 +37,7 @@ class MetadataReader;
 ///
 /// Online tracks (see StreamComponent) live next to the files: saved ones are cached by page URL,
 /// transient ones (search results, single playback) only exist until RemoveTransientTracks().
-class LibrarySubsystem : public Subsystem<LibrarySubsystem>
+class SOUNDLINK_API LibrarySubsystem : public Subsystem<LibrarySubsystem>
 {
     Q_OBJECT
     friend class Subsystem<LibrarySubsystem>;
@@ -215,3 +215,5 @@ private:
     QTimer saveTimer;
     bool bInitialized = false;
 };
+
+SOUNDLINK_DECLARE_SUBSYSTEM(LibrarySubsystem)

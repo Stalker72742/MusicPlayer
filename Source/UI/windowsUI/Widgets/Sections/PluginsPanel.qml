@@ -123,6 +123,7 @@ Item {
                 required property bool pluginEnabled
                 required property bool pending
                 required property bool modified
+                required property bool failed
 
                 readonly property bool selected: root.wide && pluginId === PluginsViewModel.currentId
 
@@ -187,9 +188,12 @@ Item {
                     }
                     // Brighter while the switch waits for a restart.
                     Text {
-                        visible: pluginRow.pending || !pluginRow.pluginEnabled
-                        text: pluginRow.pluginEnabled ? "On" : "Off"
-                        color: pluginRow.pending ? Theme.palette.textPrimary : Theme.palette.textSecondary
+                        readonly property bool showsFailure: pluginRow.failed && pluginRow.pluginEnabled
+
+                        visible: pluginRow.pending || !pluginRow.pluginEnabled || pluginRow.failed
+                        text: showsFailure ? "Failed" : pluginRow.pluginEnabled ? "On" : "Off"
+                        color: showsFailure ? Theme.palette.badge
+                             : pluginRow.pending ? Theme.palette.textPrimary : Theme.palette.textSecondary
                         font.family: Theme.typography.family
                         font.pixelSize: Theme.typography.tinySize
                     }
@@ -314,9 +318,22 @@ Item {
             Layout.fillWidth: true
             Layout.topMargin: 14
             Layout.rightMargin: 12
+            visible: PluginsViewModel.currentError.length > 0
+            wrapMode: Text.Wrap
+            text: "The plugin did not load. " + PluginsViewModel.currentError
+            color: Theme.palette.badge
+            font.family: Theme.typography.family
+            font.pixelSize: Theme.typography.bodySize
+        }
+
+        Text {
+            Layout.fillWidth: true
+            Layout.topMargin: 14
+            Layout.rightMargin: 12
             visible: text.length > 0
             wrapMode: Text.WordWrap
-            text: settingsList.count === 0 ? "This plugin has no settings."
+            text: PluginsViewModel.currentError.length > 0 && settingsList.count === 0 ? ""
+                : settingsList.count === 0 ? "This plugin has no settings."
                 : !PluginsViewModel.currentEnabled ? "The plugin is off. Its settings are kept and apply when you turn it on."
                 : ""
             color: Theme.palette.textSecondary

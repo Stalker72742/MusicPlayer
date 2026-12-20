@@ -407,6 +407,8 @@ namespace
     }
 }
 
+SOUNDLINK_DEFINE_SUBSYSTEM(SyncSubsystem)
+
 SyncSubsystem::SyncSubsystem()
 {
     pairingTimer = new QTimer(this);

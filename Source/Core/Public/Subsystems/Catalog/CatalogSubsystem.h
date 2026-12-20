@@ -26,9 +26,9 @@ enum class CatalogKind
 };
 
 /// @brief `"artist"`, `"album"` or `"genre"`: the id of a kind in navigation, QML and settings.
-QString CatalogKindId(CatalogKind kind);
+SOUNDLINK_API QString CatalogKindId(CatalogKind kind);
 /// @brief The kind of an id from CatalogKindId(), nothing for anything else.
-std::optional<CatalogKind> ParseCatalogKind(const QString& id);
+SOUNDLINK_API std::optional<CatalogKind> ParseCatalogKind(const QString& id);
 
 /// @brief An artist, album or genre the library tracks name, with its tracks.
 struct CatalogEntry
@@ -52,7 +52,7 @@ struct CatalogEntry
 /// in the library count (IsInLibrary()). Tags with several names are split: artists on `,` `;` `feat.`
 /// `ft.`, genres on `,` `;` `/`. A YouTube "Artist - Topic" channel counts as "Artist".
 /// Entries hold no data of their own, so nothing is stored; pictures belong to ArtworkSubsystem.
-class CatalogSubsystem : public Subsystem<CatalogSubsystem>
+class SOUNDLINK_API CatalogSubsystem : public Subsystem<CatalogSubsystem>
 {
     Q_OBJECT
     friend class Subsystem<CatalogSubsystem>;
@@ -100,3 +100,5 @@ private:
     Index genres;
     QTimer rebuildTimer;
 };
+
+SOUNDLINK_DECLARE_SUBSYSTEM(CatalogSubsystem)

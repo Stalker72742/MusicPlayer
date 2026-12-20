@@ -95,6 +95,8 @@ Item {
                 case SettingsModel.Choice:     return choiceControl;
                 case SettingsModel.FolderList: return foldersControl;
                 case SettingsModel.Folder:     return folderControl;
+                case SettingsModel.Number:     return numberControl;
+                case SettingsModel.Text:       return textControl;
                 case SettingsModel.BrowserBridge: return bridgeControl;
                 case SettingsModel.OnlineBackends: return backendsControl;
                 case SettingsModel.SyncThisDevice:
@@ -149,6 +151,88 @@ Item {
                     text: (root.maximum + " " + root.unit).trim()
                 }
             }
+        }
+    }
+
+    // Stores what was typed on Enter, on a click anywhere else and when the row goes away; Esc brings the old value back.
+    component ValueField: InputField {
+        id: field
+
+        required property string settingKey
+        required property var settingValue
+        readonly property bool edited: text !== String(settingValue)
+
+        function commit() {
+            SettingsModel.setValue(settingKey, text);
+            // Shows what was stored: a number is kept within its limits.
+            text = settingValue;
+        }
+
+        text: settingValue
+        onSettingValueChanged: text = settingValue
+        onAccepted: {
+            clearFocus();
+            commit();
+        }
+        Keys.onEscapePressed: {
+            text = settingValue;
+            clearFocus();
+        }
+        Component.onDestruction: {
+            // Off before it is gone: it covers the window and would take a click.
+            outside.enabled = false;
+            if (edited)
+                commit();
+        }
+
+        MouseArea {
+            id: outside
+            parent: field.Window.contentItem
+            anchors.fill: parent
+            z: 1000
+            enabled: field.inputFocused || field.edited
+            acceptedButtons: Qt.AllButtons
+            onPressed: (mouse) => {
+                mouse.accepted = false;
+                if (field.contains(mapToItem(field, mouse.x, mouse.y)))
+                    return;
+                field.clearFocus();
+                field.commit();
+            }
+        }
+    }
+
+    Component {
+        id: numberControl
+
+        Row {
+            spacing: 8
+
+            ValueField {
+                anchors.verticalCenter: parent.verticalCenter
+                width: 110
+                settingKey: root.key
+                settingValue: root.value
+                validator: RegularExpressionValidator { regularExpression: root.minimum < 0 ? /-?\d*/ : /\d*/ }
+            }
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                visible: root.unit.length > 0
+                text: root.unit
+                color: Theme.palette.textSecondary
+                font.family: Theme.typography.family
+                font.pixelSize: Theme.typography.bodySize
+            }
+        }
+    }
+
+    Component {
+        id: textControl
+
+        ValueField {
+            width: 300
+            settingKey: root.key
+            settingValue: root.value
         }
     }
 

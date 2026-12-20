@@ -32,7 +32,7 @@ class StreamCapture;
 /// chosen target. A track measured whole before (LoudnessComponent) gets its gain from the first sample; otherwise
 /// the backend's running estimate is followed, attenuating only, and the whole measurement is stored for next time.
 /// The gain never pushes the known peak above full scale.
-class PlayerSubsystem : public Subsystem<PlayerSubsystem>
+class SOUNDLINK_API PlayerSubsystem : public Subsystem<PlayerSubsystem>
 {
     Q_OBJECT
     friend class Subsystem<PlayerSubsystem>;
@@ -237,3 +237,5 @@ private:
     bool bShuffle = false;
     RepeatMode repeatMode = RepeatMode::Off;
 };
+
+SOUNDLINK_DECLARE_SUBSYSTEM(PlayerSubsystem)

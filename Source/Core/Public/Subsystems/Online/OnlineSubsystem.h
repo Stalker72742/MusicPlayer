@@ -29,7 +29,7 @@ class YtDlpBackend;
 /// (AppConfigs::SettingsKeys::OnlineSearchSource / OnlineStreamSource) and then to the others:
 /// an unavailable backend is skipped at once, one that failed or got blocked rests for a while,
 /// and "not found" ends the attempt. Nothing is downloaded; streams are resolved again when they expire.
-class OnlineSubsystem : public Subsystem<OnlineSubsystem>
+class SOUNDLINK_API OnlineSubsystem : public Subsystem<OnlineSubsystem>
 {
     Q_OBJECT
     friend class Subsystem<OnlineSubsystem>;
@@ -203,3 +203,5 @@ private:
     QString lastSearchBackend;
     QString lastStreamBackend;
 };
+
+SOUNDLINK_DECLARE_SUBSYSTEM(OnlineSubsystem)

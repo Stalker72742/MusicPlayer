@@ -77,6 +77,8 @@ namespace
     }
 }
 
+SOUNDLINK_DEFINE_SUBSYSTEM(ArtworkSubsystem)
+
 ArtworkSubsystem::ArtworkSubsystem()
 {
     watcher = new QFileSystemWatcher(this);

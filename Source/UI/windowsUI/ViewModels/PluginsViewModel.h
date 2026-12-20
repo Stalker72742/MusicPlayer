@@ -8,7 +8,7 @@
 class QJSEngine;
 class QQmlEngine;
 
-/// @brief Every plugin built into this app (see AppModule), by title.
+/// @brief Every plugin in the Mods folder (see AppModule), by title.
 class PluginListModel : public QAbstractListModel
 {
     Q_OBJECT
@@ -23,9 +23,10 @@ public:
         TitleRole,
         DescriptionRole,
         IconRole,
-        EnabledRole, ///< Turned on in the settings.
-        PendingRole, ///< Turned on or off since the app started.
-        ModifiedRole ///< Has settings that differ from their defaults.
+        EnabledRole,  ///< Turned on in the settings.
+        PendingRole,  ///< Turned on or off since the app started.
+        ModifiedRole, ///< Has settings that differ from their defaults.
+        FailedRole    ///< Cannot run, see AppModule::Info::error.
     };
 
     using QAbstractListModel::QAbstractListModel;
@@ -101,6 +102,8 @@ class PluginsViewModel : public QObject
     Q_PROPERTY(QString currentTitle READ GetCurrentTitle NOTIFY currentChanged)
     Q_PROPERTY(QString currentDescription READ GetCurrentDescription NOTIFY currentChanged)
     Q_PROPERTY(QString currentIcon READ GetCurrentIcon NOTIFY currentChanged)
+    /// @brief Why the plugin cannot run (AppModule::Info::error), empty if nothing is known to be wrong.
+    Q_PROPERTY(QString currentError READ GetCurrentError NOTIFY currentChanged)
     /// @brief Id of the SettingsModel section with the plugin's settings.
     Q_PROPERTY(QString currentSection READ GetCurrentSection NOTIFY currentChanged)
     Q_PROPERTY(bool currentEnabled READ IsCurrentEnabled NOTIFY changed)
@@ -124,6 +127,7 @@ public:
     QString GetCurrentTitle() const;
     QString GetCurrentDescription() const;
     QString GetCurrentIcon() const;
+    QString GetCurrentError() const;
     QString GetCurrentSection() const;
     bool IsCurrentEnabled() const;
     bool IsCurrentPending() const;

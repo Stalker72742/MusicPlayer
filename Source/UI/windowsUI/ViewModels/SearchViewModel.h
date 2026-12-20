@@ -8,6 +8,7 @@
 #include <QtQml/qqmlregistration.h>
 
 #include "Library/Track.h"
+#include "SoundLinkApi.h"
 #include "SuggestionListModel.h"
 #include "TrackListModel.h"
 
@@ -27,7 +28,7 @@ struct OnlineEntry;
 ///
 /// Free text suggests matching pages, settings and tracks next to a YouTube search;
 /// what the current screen shows is suggested first.
-class SearchViewModel : public QObject
+class SOUNDLINK_API SearchViewModel : public QObject
 {
     Q_OBJECT
     QML_ELEMENT

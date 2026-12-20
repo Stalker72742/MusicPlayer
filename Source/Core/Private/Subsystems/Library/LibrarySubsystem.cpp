@@ -79,6 +79,8 @@ struct LibrarySubsystem::ScanJob
     }
 };
 
+SOUNDLINK_DEFINE_SUBSYSTEM(LibrarySubsystem)
+
 LibrarySubsystem::LibrarySubsystem()
     : metadataReader(new MetadataReader(this))
     , folderWatcher(new FolderWatcher(this))

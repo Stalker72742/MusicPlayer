@@ -15,12 +15,13 @@
 #include <functional>
 
 #include "Library/Track.h"
+#include "SoundLinkApi.h"
 
 /// @brief Where tracks of a queue come from.
 ///
 /// A source stays a definition: a playlist, tags or an artist are looked up again whenever the queue is rebuilt.
 /// Only a source with bFixed (a list played from a screen, tracks picked from a playlist) keeps its own tracks.
-struct QueueSource
+struct SOUNDLINK_API QueueSource
 {
     /// @brief Unique in its queue, from 1; 0 stands for tracks added by hand.
     int id = 0;
@@ -52,7 +53,7 @@ struct QueueSource
 /// @brief A temporary playlist: tracks still to play, what they come from and how they are mixed.
 ///
 /// Two lists: tracks put next by hand (never reshuffled, always first), then the rest. A track is in the queue once.
-class TrackQueue : public QObject
+class SOUNDLINK_API TrackQueue : public QObject
 {
     Q_OBJECT
 

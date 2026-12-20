@@ -104,6 +104,8 @@ namespace
     }
 }
 
+SOUNDLINK_DEFINE_SUBSYSTEM(PlaylistSubsystem)
+
 PlaylistSubsystem::PlaylistSubsystem()
 {
     saveTimer.setSingleShot(true);

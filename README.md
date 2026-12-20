@@ -20,6 +20,8 @@ Current version: **0.2**
 - **Player** — queue, shuffle, repeat (off / all / one), perceptual volume, output device selection.
 - **System integration** — tray icon (closing the window hides it to the tray; a plugin, so it can be turned off),
   media keys and the Windows media overlay (System Media Transport Controls), Discord Rich Presence.
+- **Plugins** — folders with DLLs in `Mods` next to the exe, each with a switch and settings of its own in
+  Settings › Plugins. The app finds whatever is put there at startup; one that is turned off is not loaded.
 - **Tools managed for you** — yt-dlp is installed and kept up to date automatically; ffmpeg and deno are
   installed on first start.
 - **Browser extension (optional)** — the SoundLink Bridge extension (Chrome, Firefox 128+) lends the player
@@ -34,7 +36,7 @@ cover art for local files.
 
 | Path | Contents |
 |---|---|
-| `source/` | CMake root: `main.cpp`, `core/` (framework and subsystems), `ui/` (QML module, view models), `modules/` (plugins: tray icon, memory dump) |
+| `source/` | CMake root: `main.cpp`, `core/` (framework and subsystems), `ui/` (QML module, view models), `modules/` (the plugins that come with the app: tray icon, memory dump) |
 | `extension/` | The browser extension (MV3, one codebase for Chrome and Firefox) |
 | `third_party/QTomlUtils` | Submodule: TOML configs with default layers ([QTomlUtils](https://github.com/Stalker72742/QTomlUtils)) |
 | `third_party/QAppUpdater` | Submodule: updater, `bin/` layout and release packaging ([QAppUpdater](https://github.com/Stalker72742/QAppUpdater)) |
@@ -74,8 +76,12 @@ cmake --build source/build/Release
 
 If Ninja is not in `PATH`, add `-DCMAKE_MAKE_PROGRAM=D:/Qt/Tools/Ninja/ninja.exe` to the configure command.
 
-The build output looks like an installed program: `SoundLink.exe` and `Updater.exe` with a single `bin/` folder
-holding the Qt, FFmpeg and MinGW runtime, so the exe runs straight from the build folder without Qt in `PATH`.
+The build output looks like an installed program: `SoundLink.exe` and `Updater.exe`, a `bin/` folder holding the Qt,
+FFmpeg and MinGW runtime and a `Mods/` folder with the plugins, so the exe runs straight from the build folder
+without Qt in `PATH`.
+
+Build the default target, as above: plugins link to `SoundLink.exe`, so building only the target `SoundLink` leaves
+them out.
 
 ### Release builds with presets
 

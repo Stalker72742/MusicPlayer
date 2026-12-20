@@ -35,7 +35,7 @@ inline QString GetPluginSectionId(const QString& pluginId)
 
 /// @brief Every settings category in display order. A new category or section is added only here.
 ///
-/// "Plugins" is there only in a build that has any.
+/// "Plugins" is there only if there are any.
 inline const QList<SettingsCategory>& GetSettingsCategories()
 {
     static const QList<SettingsCategory> categories = []

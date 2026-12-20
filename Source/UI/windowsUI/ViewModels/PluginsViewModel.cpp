@@ -59,6 +59,7 @@ QVariant PluginListModel::data(const QModelIndex& index, int role) const
         case EnabledRole:     return AppModule::IsEnabled(info.id);
         case PendingRole:     return IsPending(info.id);
         case ModifiedRole:    return IsModified(info);
+        case FailedRole:      return !info.error.isEmpty();
         default:              return {};
     }
 }
@@ -73,6 +74,7 @@ QHash<int, QByteArray> PluginListModel::roleNames() const
         {EnabledRole, "pluginEnabled"},
         {PendingRole, "pending"},
         {ModifiedRole, "modified"},
+        {FailedRole, "failed"},
     };
 }
 
@@ -214,6 +216,12 @@ QString PluginsViewModel::GetCurrentIcon() const
 {
     const AppModule::Info* info = Find(currentId);
     return info ? info->icon : QString();
+}
+
+QString PluginsViewModel::GetCurrentError() const
+{
+    const AppModule::Info* info = Find(currentId);
+    return info ? info->error : QString();
 }
 
 QString PluginsViewModel::GetCurrentSection() const

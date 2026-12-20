@@ -178,6 +178,8 @@ std::optional<CatalogKind> ParseCatalogKind(const QString& id)
     return std::nullopt;
 }
 
+SOUNDLINK_DEFINE_SUBSYSTEM(CatalogSubsystem)
+
 CatalogSubsystem::CatalogSubsystem()
 {
     rebuildTimer.setSingleShot(true);

@@ -38,6 +38,8 @@ public:
         Choice,
         FolderList,
         Folder,
+        Number, ///< A whole number typed in.
+        Text,
 
         /// Status rows drawn from OnlineViewModel rather than a value.
         BrowserBridge,
